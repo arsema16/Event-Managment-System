@@ -1,3 +1,4 @@
 {
-    "liveServer.settings.multiRootWorkspaceName": "Evenet-Managment-System"
+    "liveServer.settings.multiRootWorkspaceName": "Evenet-Managment-System",
+    "kiroAgent.configureMCP": "Disabled"
 }

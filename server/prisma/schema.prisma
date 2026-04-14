@@ -8,13 +8,16 @@ datasource db {
 }
 
 model User {
-  id       String   @id @default(uuid())
-  name     String
-  email    String   @unique
-  password String
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("user")
   createdAt DateTime @default(now())
 
   registrations Registration[]
+  wishlist      Wishlist[]
+  notifications Notification[]
 }
 
 model Event {
@@ -27,13 +30,56 @@ model Event {
   createdAt   DateTime @default(now())
 
   registrations Registration[]
+  wishlist      Wishlist[]
 }
 
-model Registration {
-  id      String @id @default(uuid())
-  userId  String
-  eventId String
+model Wishlist {
+  id        String   @id @default(uuid())
+  userId    String
+  eventId   String
+  createdAt DateTime @default(now())
 
   user  User  @relation(fields: [userId], references: [id])
   event Event @relation(fields: [eventId], references: [id])
+
+  @@unique([userId, eventId])
+}
+
+model Registration {
+  id           String   @id @default(uuid())
+  userId       String
+  eventId      String
+  ticketType   String   @default("General Admission")
+  quantity     Int      @default(1)
+  totalAmount  Float    @default(0)
+  paymentMethod String  @default("card")
+  status       String   @default("confirmed")
+  ticketCode   String   @unique @default(uuid())
+  createdAt    DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  event Event @relation(fields: [eventId], references: [id])
+}
+
+model DiscountCode {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  discount    Float    // percentage 0-100
+  maxUses     Int      @default(100)
+  usedCount   Int      @default(0)
+  expiresAt   DateTime?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  type      String   @default("info") // info | promo | reminder
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
 }
