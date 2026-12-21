@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import API from "./services/api";
+import PaymentAdapter, { type PaymentResult } from "./components/PaymentAdapter";
 
 type Event = {
   id: string;
@@ -29,12 +30,6 @@ const TICKET_TYPES = [
   { type: "Early Bird",        multiplier: 0.7, icon: "🐦", perks: ["Entry to main event", "Early access (30 min before)"] },
 ];
 
-const PAYMENT_METHODS = [
-  { id: "card",         label: "Credit / Debit Card",  icon: "💳" },
-  { id: "mobile_money", label: "Mobile Money",          icon: "📱" },
-  { id: "bank",         label: "Bank Transfer",         icon: "🏦" },
-];
-
 type Step = "select" | "payment" | "processing" | "confirmed";
 
 export default function BookingModal({
@@ -49,17 +44,12 @@ export default function BookingModal({
   const [step, setStep]               = useState<Step>("select");
   const [ticketIdx, setTicketIdx]     = useState(0);
   const [quantity, setQuantity]       = useState(1);
-  const [paymentMethod, setPaymentMethod] = useState("card");
-  const [cardNumber, setCardNumber]   = useState("");
-  const [cardName, setCardName]       = useState("");
-  const [cardExpiry, setCardExpiry]   = useState("");
-  const [cardCvv, setCardCvv]         = useState("");
-  const [mobileNumber, setMobileNumber] = useState("");
-  const [error, setError]             = useState("");
   const [registration, setRegistration] = useState<Registration | null>(null);
+  const [txRef, setTxRef]             = useState("");
   const [discountCode, setDiscountCode] = useState("");
   const [discountPct, setDiscountPct]   = useState(0);
   const [discountMsg, setDiscountMsg]   = useState("");
+  const [error, setError]             = useState("");
 
   const ticket      = TICKET_TYPES[ticketIdx];
   const unitPrice   = event.price === 0 ? 0 : Math.round(event.price * ticket.multiplier);
@@ -78,25 +68,16 @@ export default function BookingModal({
     }
   };
 
-  const handlePayment = async () => {
-    setError("");
-    // Basic validation
-    if (paymentMethod === "card") {
-      if (!cardNumber || !cardName || !cardExpiry || !cardCvv)
-        return setError("Please fill in all card details");
-    }
-    if (paymentMethod === "mobile_money" && !mobileNumber)
-      return setError("Please enter your mobile number");
-
+  // Called by PaymentAdapter after sandbox payment succeeds
+  const handlePaymentSuccess = async (result: PaymentResult) => {
+    setTxRef(result.txRef);
     setStep("processing");
-    // Simulate payment processing delay
-    await new Promise((r) => setTimeout(r, 2000));
-
     try {
       const res = await API.post(`/events/${event.id}/register`, {
         ticketType: ticket.type,
         quantity,
-        paymentMethod,
+        paymentMethod: result.method,
+        txRef: result.txRef,
       });
       setRegistration(res.data);
       setStep("confirmed");
@@ -108,28 +89,23 @@ export default function BookingModal({
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      {/* Backdrop */}
+    <div
+      style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
       <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.8)", backdropFilter: "blur(8px)" }} />
 
-      {/* Modal */}
       <div style={{ position: "relative", width: "100%", maxWidth: step === "confirmed" ? 480 : 560, background: "#0f0f18", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 24, overflow: "hidden", boxShadow: "0 32px 80px rgba(0,0,0,0.8)", maxHeight: "90vh", overflowY: "auto" }}>
         <style>{`
           @keyframes spin{to{transform:rotate(360deg)}}
           @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-          @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
           input:focus{outline:none;border-color:rgba(124,58,237,0.6)!important;box-shadow:0 0 0 3px rgba(124,58,237,0.15)!important}
           input::placeholder{color:rgba(255,255,255,0.2)}
-          ::-webkit-scrollbar{width:4px}
-          ::-webkit-scrollbar-track{background:transparent}
-          ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
         `}</style>
 
-        {/* Top gradient bar */}
         <div style={{ height: 4, background: "linear-gradient(90deg,#7c3aed,#db2777)" }} />
 
-        {/* ── STEP: SELECT TICKET ── */}
+        {/* ── STEP: SELECT ── */}
         {step === "select" && (
           <div style={{ padding: "28px 32px", animation: "fadeIn 0.3s ease" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
@@ -137,7 +113,7 @@ export default function BookingModal({
                 <h2 style={{ fontSize: 20, fontWeight: 800, color: "#fff", marginBottom: 4 }}>Select Tickets</h2>
                 <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 13 }}>{event.title}</p>
               </div>
-              <button onClick={onClose} style={{ background: "rgba(255,255,255,0.08)", border: "none", color: "#fff", width: 32, height: 32, borderRadius: "50%", cursor: "pointer", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
+              <button onClick={onClose} style={{ background: "rgba(255,255,255,0.08)", border: "none", color: "#fff", width: 32, height: 32, borderRadius: "50%", cursor: "pointer", fontSize: 16 }}>✕</button>
             </div>
 
             {/* Ticket types */}
@@ -171,11 +147,9 @@ export default function BookingModal({
             <div style={{ marginBottom: 24 }}>
               <label style={{ display: "block", color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 10 }}>Number of Tickets</label>
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <button onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  style={{ width: 40, height: 40, borderRadius: 10, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: 20, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>−</button>
+                <button onClick={() => setQuantity(Math.max(1, quantity - 1))} style={{ width: 40, height: 40, borderRadius: 10, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: 20, cursor: "pointer" }}>−</button>
                 <span style={{ fontSize: 22, fontWeight: 800, color: "#fff", minWidth: 32, textAlign: "center" }}>{quantity}</span>
-                <button onClick={() => setQuantity(Math.min(10, quantity + 1))}
-                  style={{ width: 40, height: 40, borderRadius: 10, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: 20, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>+</button>
+                <button onClick={() => setQuantity(Math.min(10, quantity + 1))} style={{ width: 40, height: 40, borderRadius: 10, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: 20, cursor: "pointer" }}>+</button>
                 <span style={{ color: "rgba(255,255,255,0.3)", fontSize: 13 }}>max 10</span>
               </div>
             </div>
@@ -199,99 +173,40 @@ export default function BookingModal({
             </div>
 
             {/* Discount code */}
-            <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+            <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
               <input value={discountCode} onChange={e => setDiscountCode(e.target.value.toUpperCase())}
                 placeholder="Discount code"
                 style={{ flex: 1, padding: "10px 12px", borderRadius: 10, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "#fff", fontSize: 13, fontFamily: "inherit", outline: "none" }} />
               <button onClick={applyDiscount}
-                style={{ padding: "10px 14px", borderRadius: 10, border: "none", background: "rgba(124,58,237,0.3)", color: "#a78bfa", fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
-                Apply
-              </button>
+                style={{ padding: "10px 14px", borderRadius: 10, border: "none", background: "rgba(124,58,237,0.3)", color: "#a78bfa", fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>Apply</button>
             </div>
-            {discountMsg && <p style={{ color: discountPct > 0 ? "#4ade80" : "#f87171", fontSize: 12, marginBottom: 12, marginTop: -8 }}>{discountMsg}</p>}
+            {discountMsg && <p style={{ color: discountPct > 0 ? "#4ade80" : "#f87171", fontSize: 12, marginBottom: 12 }}>{discountMsg}</p>}
 
             <button onClick={() => setStep("payment")}
-              style={{ width: "100%", padding: "14px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#7c3aed,#db2777)", color: "#fff", fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 20px rgba(124,58,237,0.4)" }}>
+              style={{ width: "100%", padding: "14px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#7c3aed,#db2777)", color: "#fff", fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
               Continue to Payment →
             </button>
           </div>
         )}
 
-        {/* ── STEP: PAYMENT ── */}
+        {/* ── STEP: PAYMENT (reusable PaymentAdapter) ── */}
         {step === "payment" && (
           <div style={{ padding: "28px 32px", animation: "fadeIn 0.3s ease" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
               <button onClick={() => setStep("select")} style={{ background: "rgba(255,255,255,0.06)", border: "none", color: "#fff", width: 32, height: 32, borderRadius: "50%", cursor: "pointer", fontSize: 14 }}>←</button>
-              <div>
-                <h2 style={{ fontSize: 20, fontWeight: 800, color: "#fff", marginBottom: 2 }}>Payment</h2>
-                <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 13 }}>Total: {totalAmount === 0 ? "Free" : `${totalAmount} ETB`}</p>
-              </div>
+              <h2 style={{ fontSize: 20, fontWeight: 800, color: "#fff" }}>Payment</h2>
             </div>
-
-            {/* Payment method tabs */}
-            <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
-              {PAYMENT_METHODS.map((m) => (
-                <button key={m.id} onClick={() => setPaymentMethod(m.id)}
-                  style={{ flex: 1, padding: "10px 8px", borderRadius: 10, border: `1px solid ${paymentMethod === m.id ? "rgba(124,58,237,0.6)" : "rgba(255,255,255,0.08)"}`, background: paymentMethod === m.id ? "rgba(124,58,237,0.15)" : "rgba(255,255,255,0.03)", color: paymentMethod === m.id ? "#a78bfa" : "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", transition: "all 0.2s", textAlign: "center" }}>
-                  <div style={{ fontSize: 18, marginBottom: 4 }}>{m.icon}</div>
-                  {m.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Card form */}
-            {paymentMethod === "card" && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 20 }}>
-                <PayField label="Card Number" placeholder="1234 5678 9012 3456">
-                  <input value={cardNumber} onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, "").slice(0, 16).replace(/(.{4})/g, "$1 ").trim())} placeholder="1234 5678 9012 3456" maxLength={19} style={inputSt} />
-                </PayField>
-                <PayField label="Cardholder Name" placeholder="John Doe">
-                  <input value={cardName} onChange={(e) => setCardName(e.target.value)} placeholder="John Doe" style={inputSt} />
-                </PayField>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                  <PayField label="Expiry" placeholder="MM/YY">
-                    <input value={cardExpiry} onChange={(e) => setCardExpiry(e.target.value)} placeholder="MM/YY" maxLength={5} style={inputSt} />
-                  </PayField>
-                  <PayField label="CVV" placeholder="•••">
-                    <input value={cardCvv} onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="•••" type="password" maxLength={4} style={inputSt} />
-                  </PayField>
-                </div>
-              </div>
-            )}
-
-            {/* Mobile money form */}
-            {paymentMethod === "mobile_money" && (
-              <div style={{ marginBottom: 20 }}>
-                <PayField label="Mobile Number" placeholder="+251 9XX XXX XXXX">
-                  <input value={mobileNumber} onChange={(e) => setMobileNumber(e.target.value)} placeholder="+251 9XX XXX XXXX" style={inputSt} />
-                </PayField>
-                <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 12, marginTop: 8 }}>You will receive a payment prompt on your phone.</p>
-              </div>
-            )}
-
-            {/* Bank transfer */}
-            {paymentMethod === "bank" && (
-              <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 12, padding: "16px", marginBottom: 20 }}>
-                <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 13, lineHeight: 1.7 }}>
-                  Bank: <strong style={{ color: "#fff" }}>Commercial Bank of Ethiopia</strong><br />
-                  Account: <strong style={{ color: "#fff" }}>1000123456789</strong><br />
-                  Name: <strong style={{ color: "#fff" }}>EventFlow Ltd</strong><br />
-                  Reference: <strong style={{ color: "#a78bfa" }}>{event.id.slice(0, 8).toUpperCase()}</strong>
-                </p>
-              </div>
-            )}
-
             {error && (
               <div style={{ padding: "10px 14px", borderRadius: 10, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#f87171", fontSize: 13, marginBottom: 16 }}>
                 {error}
               </div>
             )}
-
-            <button onClick={handlePayment}
-              style={{ width: "100%", padding: "14px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#7c3aed,#db2777)", color: "#fff", fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 20px rgba(124,58,237,0.4)" }}>
-              {totalAmount === 0 ? "Confirm Free Booking →" : `Pay ${totalAmount} ETB →`}
-            </button>
-            <p style={{ textAlign: "center", color: "rgba(255,255,255,0.25)", fontSize: 12, marginTop: 10 }}>🔒 Secure & encrypted payment</p>
+            <PaymentAdapter
+              amount={totalAmount}
+              currency="ETB"
+              onSuccess={handlePaymentSuccess}
+              onCancel={() => setStep("select")}
+            />
           </div>
         )}
 
@@ -299,24 +214,28 @@ export default function BookingModal({
         {step === "processing" && (
           <div style={{ padding: "60px 32px", textAlign: "center", animation: "fadeIn 0.3s ease" }}>
             <div style={{ width: 56, height: 56, border: "3px solid rgba(124,58,237,0.3)", borderTopColor: "#7c3aed", borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto 24px" }} />
-            <h3 style={{ fontSize: 18, fontWeight: 700, color: "#fff", marginBottom: 8 }}>Processing Payment</h3>
-            <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Please wait while we confirm your booking...</p>
+            <h3 style={{ fontSize: 18, fontWeight: 700, color: "#fff", marginBottom: 8 }}>Confirming Booking…</h3>
+            <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Payment ref: <span style={{ color: "#a78bfa", fontFamily: "monospace" }}>{txRef}</span></p>
           </div>
         )}
 
         {/* ── STEP: CONFIRMED / E-TICKET ── */}
         {step === "confirmed" && registration && (
           <div style={{ padding: "28px 32px", animation: "fadeIn 0.3s ease" }}>
-            {/* Success header */}
             <div style={{ textAlign: "center", marginBottom: 28 }}>
               <div style={{ width: 64, height: 64, borderRadius: "50%", background: "rgba(34,197,94,0.15)", border: "2px solid rgba(34,197,94,0.4)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, margin: "0 auto 16px" }}>✓</div>
               <h2 style={{ fontSize: 22, fontWeight: 800, color: "#fff", marginBottom: 6 }}>Booking Confirmed!</h2>
-              <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Your e-ticket is ready. Show this at the venue.</p>
+              <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Your e-ticket is ready. Show this QR at the venue.</p>
+              {txRef && (
+                <div style={{ marginTop: 10, background: "rgba(255,255,255,0.05)", borderRadius: 8, padding: "6px 14px", display: "inline-block" }}>
+                  <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 11 }}>Tx Ref: </span>
+                  <span style={{ color: "#a78bfa", fontFamily: "monospace", fontSize: 12, fontWeight: 700 }}>{txRef}</span>
+                </div>
+              )}
             </div>
 
-            {/* E-Ticket card */}
+            {/* E-Ticket */}
             <div style={{ background: "linear-gradient(135deg,rgba(124,58,237,0.15),rgba(219,39,119,0.1))", border: "1px solid rgba(124,58,237,0.3)", borderRadius: 20, overflow: "hidden", marginBottom: 20 }}>
-              {/* Ticket header */}
               <div style={{ background: "linear-gradient(135deg,#7c3aed,#db2777)", padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.8px", color: "rgba(255,255,255,0.7)", marginBottom: 2 }}>E-Ticket</div>
@@ -325,26 +244,25 @@ export default function BookingModal({
                 <div style={{ fontSize: 28 }}>🎟️</div>
               </div>
 
-              {/* Ticket body */}
               <div style={{ padding: "20px", display: "grid", gridTemplateColumns: "1fr auto", gap: 20, alignItems: "center" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <TicketRow label="Ticket Type" value={registration.ticketType} />
-                  <TicketRow label="Quantity" value={`${registration.quantity} ticket${registration.quantity > 1 ? "s" : ""}`} />
-                  <TicketRow label="Total Paid" value={registration.totalAmount === 0 ? "Free" : `${registration.totalAmount} ETB`} />
-                  <TicketRow label="Date" value={new Date(registration.event.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })} />
-                  <TicketRow label="Venue" value={registration.event.location} />
-                  <TicketRow label="Attendee" value={registration.user.name} />
+                  {[
+                    ["Ticket Type", registration.ticketType],
+                    ["Quantity",    `${registration.quantity} ticket${registration.quantity > 1 ? "s" : ""}`],
+                    ["Total Paid",  registration.totalAmount === 0 ? "Free" : `${registration.totalAmount} ETB`],
+                    ["Date",        new Date(registration.event.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })],
+                    ["Venue",       registration.event.location],
+                    ["Attendee",    registration.user.name],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 10, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 1 }}>{label}</div>
+                      <div style={{ color: "#fff", fontSize: 13, fontWeight: 600 }}>{value}</div>
+                    </div>
+                  ))}
                 </div>
-
-                {/* QR Code */}
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
                   <div style={{ background: "#fff", padding: 10, borderRadius: 12 }}>
-                    <QRCodeSVG
-                      value={`EVENTFLOW:${registration.ticketCode}`}
-                      size={110}
-                      level="H"
-                      includeMargin={false}
-                    />
+                    <QRCodeSVG value={`EVENTFLOW:${registration.ticketCode}`} size={110} level="H" includeMargin={false} />
                   </div>
                   <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 10, fontFamily: "monospace", letterSpacing: "0.5px" }}>
                     {registration.ticketCode.slice(0, 8).toUpperCase()}
@@ -352,7 +270,6 @@ export default function BookingModal({
                 </div>
               </div>
 
-              {/* Dashed divider */}
               <div style={{ borderTop: "2px dashed rgba(255,255,255,0.1)", margin: "0 20px" }} />
               <div style={{ padding: "12px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span style={{ color: "rgba(255,255,255,0.35)", fontSize: 11 }}>Ticket ID: {registration.ticketCode.slice(0, 12).toUpperCase()}</span>
@@ -367,30 +284,6 @@ export default function BookingModal({
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-const inputSt: React.CSSProperties = {
-  width: "100%", padding: "12px 14px", borderRadius: 10,
-  background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
-  color: "#fff", fontSize: 14, fontFamily: "inherit", boxSizing: "border-box",
-};
-
-function PayField({ label, children }: { label: string; placeholder?: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label style={{ display: "block", color: "rgba(255,255,255,0.45)", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 7 }}>{label}</label>
-      {children}
-    </div>
-  );
-}
-
-function TicketRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 10, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 1 }}>{label}</div>
-      <div style={{ color: "#fff", fontSize: 13, fontWeight: 600 }}>{value}</div>
     </div>
   );
 }

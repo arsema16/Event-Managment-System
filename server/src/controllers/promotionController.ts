@@ -48,7 +48,7 @@ export const useDiscountCode = async (req: Request, res: Response) => {
 
 export const deleteDiscountCode = async (req: Request, res: Response) => {
   try {
-    await prisma.discountCode.delete({ where: { id: req.params.id } });
+    await prisma.discountCode.delete({ where: { id: String(req.params.id) } });
     res.json({ message: "Deleted" });
   } catch { res.status(500).json({ error: "Failed to delete code" }); }
 };

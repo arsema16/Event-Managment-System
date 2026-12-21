@@ -19,7 +19,7 @@ export const getWishlist = async (req: Request, res: Response) => {
 export const addToWishlist = async (req: Request, res: Response) => {
   try {
     const userId  = (req as any).user.userId;
-    const eventId = req.params.id;
+    const eventId = String(req.params.id);
     const existing = await prisma.wishlist.findUnique({ where: { userId_eventId: { userId, eventId } } });
     if (existing) return res.status(400).json({ error: "Already in wishlist" });
     const item = await prisma.wishlist.create({ data: { userId, eventId } });
@@ -32,7 +32,7 @@ export const addToWishlist = async (req: Request, res: Response) => {
 export const removeFromWishlist = async (req: Request, res: Response) => {
   try {
     const userId  = (req as any).user.userId;
-    const eventId = req.params.id;
+    const eventId = String(req.params.id);
     await prisma.wishlist.deleteMany({ where: { userId, eventId } });
     res.json({ message: "Removed from wishlist" });
   } catch {

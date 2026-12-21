@@ -8,15 +8,22 @@ const prisma = new PrismaClient();
 const SECRET = "mysecret"; // later move to .env
 
 export const register = async (req: Request, res: Response) => {
-  const { name,email, password } = req.body;
+  try {
+    const { name, email, password } = req.body;
 
-  const hashed = await bcrypt.hash(password, 10);
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) return res.status(400).json({ error: "Email already in use" });
 
-  const user = await prisma.user.create({
-    data: { name, email, password: hashed },
-  });
+    const hashed = await bcrypt.hash(password, 10);
+    const user = await prisma.user.create({
+      data: { name, email, password: hashed },
+    });
 
-  res.json(user);
+    res.json({ message: "Account created", userId: user.id });
+  } catch (err) {
+    console.error("Register error:", err);
+    res.status(500).json({ error: "Registration failed" });
+  }
 };
 
 export const login = async (req: Request, res: Response) => {

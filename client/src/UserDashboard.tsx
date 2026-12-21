@@ -62,14 +62,11 @@ export default function UserDashboard({ onLogout }: { onLogout: () => void }) {
   };
 
   const handleRegister = async (id: string) => {
-    try {
-      await API.post(`/events/${id}/register`, {});
-      setRegistered((p) => new Set([...p, id]));
-      fetchMyEvents();
-      showToast("Successfully registered!", "success");
-    } catch (e: any) {
-      showToast(e.response?.data?.error || "Registration failed", "error");
-    }
+    // Called after BookingModal completes payment — registration is already done by the modal.
+    // Just update local state so the button shows "Registered".
+    setRegistered((p) => new Set([...p, id]));
+    fetchMyEvents();
+    showToast("Successfully registered!", "success");
   };
 
   const navTo = (p: Page) => { setPage(p); setSelectedEventId(null); };

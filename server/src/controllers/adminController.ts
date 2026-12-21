@@ -25,7 +25,7 @@ export const getStats = async (req: Request, res: Response) => {
 // Per-event attendees
 export const getEventAttendees = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const registrations = await prisma.registration.findMany({
       where: { eventId: id },
       include: { user: { select: { id: true, name: true, email: true } } },

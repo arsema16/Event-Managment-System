@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import API from "./services/api";
 import { QRCodeSVG } from "qrcode.react";
+import BarChart from "./components/BarChart";
+import { exportToPDF, exportToExcel } from "./components/reportExport";
 
 type Event = { id: string; title: string; description: string; date: string; location: string; price: number; };
 type Stats = { totalEvents: number; totalRegistrations: number; totalUsers: number; totalRevenue: number; };
@@ -42,6 +44,11 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [recentScans, setRecentScans] = useState<ScanResult[]>([]);
   const [showForm, setShowForm] = useState(false);
+
+  // Revenue report filters
+  const [revFilterEvent, setRevFilterEvent] = useState("");
+  const [revFilterFrom,  setRevFilterFrom]  = useState("");
+  const [revFilterTo,    setRevFilterTo]    = useState("");
 
   // Promotions state
   const [discountCodes, setDiscountCodes] = useState<any[]>([]);
@@ -220,6 +227,27 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                 </div>
               ))}
             </div>
+            {revenueReport.length > 0 && (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 24 }}>
+                <div style={s.card}>
+                  <BarChart
+                    title="Ticket Sales by Event"
+                    data={revenueReport.slice(0, 8).map(r => ({ label: r.title, value: r.tickets, color: "#a855f7" }))}
+                    valueLabel="tickets"
+                    height={200}
+                  />
+                </div>
+                <div style={s.card}>
+                  <BarChart
+                    title="Revenue by Event (ETB)"
+                    data={revenueReport.slice(0, 8).map(r => ({ label: r.title, value: r.revenue, color: "#ec4899" }))}
+                    valueLabel="ETB"
+                    height={200}
+                  />
+                </div>
+              </div>
+            )}
+
             <div style={s.card}>
               <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 16, color: "#f1f5f9" }}>Recent Events</div>
               <table style={s.table}>
@@ -362,14 +390,61 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         )}
 
         {/* ── REVENUE ── */}
-        {tab === "revenue" && (
+        {tab === "revenue" && (() => {
+          // Apply filters
+          const filtered = revenueReport.filter(r => {
+            if (revFilterEvent && !r.title.toLowerCase().includes(revFilterEvent.toLowerCase())) return false;
+            if (revFilterFrom && new Date(r.date) < new Date(revFilterFrom)) return false;
+            if (revFilterTo   && new Date(r.date) > new Date(revFilterTo + "T23:59:59")) return false;
+            return true;
+          });
+          const totalRev     = filtered.reduce((s, r) => s + r.revenue, 0);
+          const totalTickets = filtered.reduce((s, r) => s + r.tickets, 0);
+
+          return (
           <div>
-            <div style={s.pageTitle}>Revenue Report</div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+              <div style={s.pageTitle}>Revenue Report</div>
+              <div style={{ display: "flex", gap: 10 }}>
+                <button style={{ ...s.btn("ghost"), display: "flex", alignItems: "center", gap: 6 }}
+                  onClick={() => exportToPDF(filtered, { event: revFilterEvent, from: revFilterFrom, to: revFilterTo })}>
+                  📄 Export PDF
+                </button>
+                <button style={{ ...s.btn("primary"), display: "flex", alignItems: "center", gap: 6 }}
+                  onClick={() => exportToExcel(filtered, { event: revFilterEvent, from: revFilterFrom, to: revFilterTo })}>
+                  📊 Export Excel
+                </button>
+              </div>
+            </div>
+
+            {/* Filters */}
+            <div style={{ ...s.card, marginBottom: 20 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "#64748b", marginBottom: 12, textTransform: "uppercase", letterSpacing: "0.5px" }}>Filters</div>
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr auto", gap: 12, alignItems: "end" }}>
+                <div>
+                  <label style={s.label}>Event Name</label>
+                  <input style={s.input} placeholder="Search by event name…" value={revFilterEvent} onChange={e => setRevFilterEvent(e.target.value)} />
+                </div>
+                <div>
+                  <label style={s.label}>From Date</label>
+                  <input type="date" style={{ ...s.input, colorScheme: "dark" }} value={revFilterFrom} onChange={e => setRevFilterFrom(e.target.value)} />
+                </div>
+                <div>
+                  <label style={s.label}>To Date</label>
+                  <input type="date" style={{ ...s.input, colorScheme: "dark" }} value={revFilterTo} onChange={e => setRevFilterTo(e.target.value)} />
+                </div>
+                <button style={s.btn("ghost")} onClick={() => { setRevFilterEvent(""); setRevFilterFrom(""); setRevFilterTo(""); }}>
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            {/* Summary cards */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 16, marginBottom: 28 }}>
               {[
-                { label: "Total Revenue", value: `${revenueReport.reduce((s, r) => s + r.revenue, 0).toLocaleString()} ETB` },
-                { label: "Total Tickets", value: revenueReport.reduce((s, r) => s + r.tickets, 0) },
-                { label: "Avg per Event", value: revenueReport.length ? `${Math.round(revenueReport.reduce((s, r) => s + r.revenue, 0) / revenueReport.length).toLocaleString()} ETB` : "0 ETB" },
+                { label: "Total Revenue", value: `${totalRev.toLocaleString()} ETB` },
+                { label: "Total Tickets", value: totalTickets },
+                { label: "Avg per Event", value: filtered.length ? `${Math.round(totalRev / filtered.length).toLocaleString()} ETB` : "0 ETB" },
               ].map(c => (
                 <div key={c.label} style={s.statCard}>
                   <div style={s.statNum}>{c.value}</div>
@@ -377,24 +452,51 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                 </div>
               ))}
             </div>
+
+            {/* Bar charts */}
+            {filtered.length > 0 && (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 24 }}>
+                <div style={s.card}>
+                  <BarChart
+                    title="Revenue by Event (ETB)"
+                    data={filtered.map(r => ({ label: r.title, value: r.revenue, color: "#a855f7" }))}
+                    valueLabel="ETB"
+                    height={200}
+                  />
+                </div>
+                <div style={s.card}>
+                  <BarChart
+                    title="Tickets Sold by Event"
+                    data={filtered.map(r => ({ label: r.title, value: r.tickets, color: "#ec4899" }))}
+                    valueLabel="tickets"
+                    height={200}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Table */}
             <div style={s.card}>
               <table style={s.table}>
                 <thead>
                   <tr>{["Event", "Date", "Tickets", "Revenue", "General", "VIP", "Early Bird", "Bar"].map(h => <th key={h} style={s.th}>{h}</th>)}</tr>
                 </thead>
                 <tbody>
-                  {revenueReport.map(r => (
+                  {filtered.length === 0 && (
+                    <tr><td colSpan={8} style={{ ...s.td, textAlign: "center", color: "#475569" }}>No data matches the current filters</td></tr>
+                  )}
+                  {filtered.map(r => (
                     <tr key={r.id}>
                       <td style={{ ...s.td, fontWeight: 600, color: "#f1f5f9" }}>{r.title}</td>
                       <td style={s.td}>{new Date(r.date).toLocaleDateString()}</td>
                       <td style={s.td}>{r.tickets}</td>
                       <td style={s.td}>{r.revenue.toLocaleString()} ETB</td>
-                      <td style={s.td}>{r.byType["General"] ?? 0}</td>
+                      <td style={s.td}>{r.byType["General Admission"] ?? 0}</td>
                       <td style={s.td}>{r.byType["VIP"] ?? 0}</td>
                       <td style={s.td}>{r.byType["Early Bird"] ?? 0}</td>
                       <td style={{ ...s.td, minWidth: 120 }}>
                         <div style={{ background: "rgba(255,255,255,0.06)", borderRadius: 4, height: 8, overflow: "hidden" }}>
-                          <div style={{ width: `${(r.revenue / maxRevenue) * 100}%`, height: "100%", background: GRAD, borderRadius: 4, transition: "width .4s" }} />
+                          <div style={{ width: `${maxRevenue > 0 ? (r.revenue / maxRevenue) * 100 : 0}%`, height: "100%", background: GRAD, borderRadius: 4 }} />
                         </div>
                       </td>
                     </tr>
@@ -403,7 +505,8 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               </table>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* ── CHECK-IN ── */}
         {tab === "checkin" && (

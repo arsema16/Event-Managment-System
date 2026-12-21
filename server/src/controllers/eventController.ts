@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 import { sendTicketConfirmEmail } from "../services/emailService";
+import { sendTicketSMS } from "../services/smsService";
 const prisma = new PrismaClient();
 
 export const createEvent = async (req: Request, res: Response) => {
@@ -78,7 +79,7 @@ export const getEvents = async (req: Request, res: Response) => {
 
 export const updateEvent = async (req: Request, res: Response) => {
   try {
-    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const id = String(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
     const updated = await prisma.event.update({
       where: { id },
       data: { ...req.body, date: new Date(req.body.date), price: Number(req.body.price) },
@@ -91,7 +92,7 @@ export const updateEvent = async (req: Request, res: Response) => {
 
 export const deleteEvent = async (req: Request, res: Response) => {
   try {
-    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const id = String(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
     await prisma.event.delete({ where: { id } });
     res.json({ message: "Deleted successfully" });
   } catch (error) {
@@ -101,7 +102,7 @@ export const deleteEvent = async (req: Request, res: Response) => {
 
 export const getEventById = async (req: Request, res: Response) => {
   try {
-    const id = req.params.id;
+    const id = String(req.params.id);
     const event = await prisma.event.findUnique({
       where: { id },
       include: { _count: { select: { registrations: true } } },
@@ -116,7 +117,7 @@ export const getEventById = async (req: Request, res: Response) => {
 export const registerForEvent = async (req: Request, res: Response) => {
   try {
     const userId  = (req as any).user.userId;
-    const eventId = req.params.id;
+    const eventId = String(req.params.id);
     const { ticketType = "General Admission", quantity = 1, paymentMethod = "card" } = req.body;
 
     const existing = await prisma.registration.findFirst({ where: { userId, eventId } });
@@ -141,6 +142,14 @@ export const registerForEvent = async (req: Request, res: Response) => {
     // Send confirmation email (non-blocking)
     sendTicketConfirmEmail(userId, event.title, registration.ticketCode, ticketType).catch(() => {});
 
+    // Send confirmation SMS (sandbox, non-blocking)
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } });
+    if (user) {
+      // Use email as placeholder phone; in production use a real phone field
+      const mockPhone = "+251900000000";
+      sendTicketSMS(mockPhone, user.name, event.title, registration.ticketCode, ticketType).catch(() => {});
+    }
+
     // Create in-app notification
     await prisma.notification.create({
       data: { userId, title: "Booking Confirmed! 🎟️", message: `Your ${ticketType} ticket for "${event.title}" is confirmed.`, type: "info" },
@@ -155,7 +164,7 @@ export const registerForEvent = async (req: Request, res: Response) => {
 export const getTicket = async (req: Request, res: Response) => {
   try {
     const userId = (req as any).user.userId;
-    const { ticketCode } = req.params;
+    const ticketCode = String(req.params.ticketCode);
     const registration = await prisma.registration.findUnique({
       where: { ticketCode },
       include: { event: true, user: true },
