@@ -44,7 +44,7 @@ app.get("/", (req, res) => {
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  console.log(`[ENV] EMAIL_USER=${process.env.EMAIL_USER} | EMAIL_PASS set=${!!process.env.EMAIL_PASS}`);
+  console.log(`[ENV] RESEND_API_KEY set=${!!process.env.RESEND_API_KEY}`);
   console.log(`[ENV] AT_API_KEY set=${!!process.env.AT_API_KEY} | AT_USERNAME=${process.env.AT_USERNAME}`);
   console.log(`[ENV] JWT_SECRET set=${!!process.env.JWT_SECRET} | FRONTEND_URL=${process.env.FRONTEND_URL}`);
 });
