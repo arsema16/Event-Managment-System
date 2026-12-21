@@ -12,6 +12,7 @@ export default function Login({ onLogin }: { onLogin: (token: string) => void })
   const [mode, setMode] = useState<"register" | "login">("register");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -27,10 +28,10 @@ export default function Login({ onLogin }: { onLogin: (token: string) => void })
     setLoading(true);
     try {
       if (mode === "register") {
-        await API.post("/auth/register", { name, email, password });
+        await API.post("/auth/register", { name, email, password, phone });
         setSuccess("✓ Account created! Please sign in.");
         switchMode("login");
-        setName(""); setPassword("");
+        setName(""); setPhone(""); setPassword("");
       } else {
         const res = await API.post("/auth/login", { email, password });
         onLogin(res.data.token);
@@ -109,6 +110,12 @@ export default function Login({ onLogin }: { onLogin: (token: string) => void })
             <label>Full Name</label>
             <input className="auth-input" placeholder="John Doe" value={name}
               onChange={(e) => setName(e.target.value)} required={isRegister} />
+          </div>
+
+          <div className={`auth-field-slide ${isRegister ? "show" : "hide"}`}>
+            <label>Phone Number</label>
+            <input className="auth-input" placeholder="+251 9XX XXX XXXX" value={phone}
+              onChange={(e) => setPhone(e.target.value)} />
           </div>
 
           <div className="auth-field">

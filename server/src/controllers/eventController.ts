@@ -142,12 +142,10 @@ export const registerForEvent = async (req: Request, res: Response) => {
     // Send confirmation email (non-blocking)
     sendTicketConfirmEmail(userId, event.title, registration.ticketCode, ticketType).catch(() => {});
 
-    // Send confirmation SMS (sandbox, non-blocking)
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } });
-    if (user) {
-      // Use email as placeholder phone; in production use a real phone field
-      const mockPhone = "+251900000000";
-      sendTicketSMS(mockPhone, user.name, event.title, registration.ticketCode, ticketType).catch(() => {});
+    // Send confirmation SMS to user's phone (non-blocking)
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, phone: true } });
+    if (user?.phone) {
+      sendTicketSMS(user.phone, user.name, event.title, registration.ticketCode, ticketType).catch(() => {});
     }
 
     // Create in-app notification

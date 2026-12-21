@@ -9,12 +9,27 @@ export const getProfile = async (req: Request, res: Response) => {
     const userId = (req as any).user.userId;
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, email: true, role: true, createdAt: true },
+      select: { id: true, name: true, email: true, phone: true, role: true, createdAt: true },
     });
     if (!user) return res.status(404).json({ error: "User not found" });
     res.json(user);
   } catch {
     res.status(500).json({ error: "Failed to fetch profile" });
+  }
+};
+
+export const updateProfile = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user.userId;
+    const { name, phone } = req.body;
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { ...(name ? { name } : {}), ...(phone !== undefined ? { phone } : {}) },
+      select: { id: true, name: true, email: true, phone: true, role: true },
+    });
+    res.json(user);
+  } catch {
+    res.status(500).json({ error: "Failed to update profile" });
   }
 };
 

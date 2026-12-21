@@ -1,43 +1,67 @@
 /**
- * smsService — reusable SMS notification component (sandbox/mock).
+ * smsService — reusable SMS notification component via Africa's Talking.
  *
- * In production, swap the sendSMS implementation to call a real
- * SMS provider (e.g. Twilio, AfricasTalking, Chapa SMS).
- * The interface (sendSMS, sendTicketSMS, sendPromoSMS) stays the same.
+ * Sandbox mode:  set AT_USERNAME="sandbox" in .env
+ * Live mode:     set AT_USERNAME="your_actual_username" and AT_API_KEY to your live key
  *
- * Current mode: SANDBOX — logs messages to console and returns a
- * fake message SID. No real SMS is sent.
+ * Required .env variables:
+ *   AT_API_KEY   — your Africa's Talking API key
+ *   AT_USERNAME  — "sandbox" for testing, or your AT username for live
+ *   AT_SENDER_ID — optional sender name (e.g. "EventFlow"), leave blank for sandbox
  */
+
+import AfricasTalking from "africastalking";
+
+function getClient() {
+  const apiKey   = process.env.AT_API_KEY   || "";
+  const username = process.env.AT_USERNAME  || "sandbox";
+  if (!apiKey) {
+    console.warn("[SMS] AT_API_KEY not set — SMS will be logged only");
+    return null;
+  }
+  return AfricasTalking({ apiKey, username });
+}
 
 export type SMSResult = {
   success: boolean;
-  sid: string;      // e.g. "SMS-SANDBOX-A3F7B2"
+  sid: string;
   to: string;
   body: string;
 };
 
-function generateSid(): string {
-  return "SMS-SANDBOX-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-}
-
 /**
- * Core send function. Replace the body with a real provider SDK call.
+ * Core send function. Falls back to console log if no API key is configured.
  */
 export async function sendSMS(to: string, body: string): Promise<SMSResult> {
-  const sid = generateSid();
+  const client = getClient();
 
-  // ── SANDBOX: log instead of sending ──────────────────────────────────────
-  console.log(`[SMS SANDBOX] → ${to}`);
-  console.log(`[SMS SANDBOX]   SID : ${sid}`);
-  console.log(`[SMS SANDBOX]   Body: ${body}`);
-  // ─────────────────────────────────────────────────────────────────────────
+  if (!client) {
+    const sid = "SMS-LOG-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    console.log(`[SMS LOG] → ${to}`);
+    console.log(`[SMS LOG]   Body: ${body}`);
+    return { success: false, sid, to, body };
+  }
 
-  // To switch to a real provider, replace the above with e.g.:
-  // const client = new TwilioClient(process.env.TWILIO_SID, process.env.TWILIO_AUTH);
-  // const msg = await client.messages.create({ to, from: process.env.TWILIO_FROM, body });
-  // return { success: true, sid: msg.sid, to, body };
+  try {
+    const sms    = client.SMS;
+    const senderId = process.env.AT_SENDER_ID || undefined;
 
-  return { success: true, sid, to, body };
+    const response = await sms.send({
+      to: [to],
+      message: body,
+      ...(senderId ? { from: senderId } : {}),
+    });
+
+    const recipient = response.SMSMessageData?.Recipients?.[0];
+    const sid = recipient?.messageId || "SMS-AT-" + Date.now();
+    const status = recipient?.status || "unknown";
+
+    console.log(`[SMS] Sent to ${to} | Status: ${status} | ID: ${sid}`);
+    return { success: status === "Success", sid, to, body };
+  } catch (err) {
+    console.error("[SMS] Send failed:", err);
+    return { success: false, sid: "", to, body };
+  }
 }
 
 /** Sends a booking confirmation SMS after ticket purchase. */
@@ -50,8 +74,8 @@ export async function sendTicketSMS(
 ): Promise<SMSResult> {
   const shortCode = ticketCode.slice(0, 8).toUpperCase();
   const body =
-    `EventFlow: Hi ${userName}! Your ${ticketType} ticket for "${eventTitle}" is confirmed.\n` +
-    `Ticket code: ${shortCode}\nShow this at the gate. 🎟️`;
+    `EventFlow: Hi ${userName}! Your ${ticketType} ticket for "${eventTitle}" is confirmed. ` +
+    `Ticket code: ${shortCode}. Show this at the gate.`;
   return sendSMS(phone, body);
 }
 
@@ -63,11 +87,8 @@ export async function sendPromoSMS(
   eventDate: string,
   discountCode?: string,
 ): Promise<SMSResult> {
-  let body =
-    `EventFlow: Hi ${userName}! 🎉 Don't miss "${eventTitle}" on ${eventDate}.`;
-  if (discountCode) {
-    body += ` Use code ${discountCode} for a discount!`;
-  }
-  body += " Book now at EventFlow.";
+  let body = `EventFlow: Hi ${userName}! Don't miss "${eventTitle}" on ${eventDate}.`;
+  if (discountCode) body += ` Use code ${discountCode} for a discount!`;
+  body += " Book now on EventFlow.";
   return sendSMS(phone, body);
 }

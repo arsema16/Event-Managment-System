@@ -326,34 +326,12 @@ export default function AccountPage({
 
           {/* ── PROFILE ── */}
           {tab === "profile" && (
-            <div style={{ maxWidth:480 }}>
-              <div style={{ background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.08)", borderRadius:20, padding:"28px", marginBottom:20 }}>
-                <div style={{ display:"flex", alignItems:"center", gap:16, marginBottom:24 }}>
-                  <div style={{ width:64, height:64, borderRadius:18, background:"linear-gradient(135deg,#7c3aed,#db2777)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:28, fontWeight:800 }}>
-                    {user.name?.[0]?.toUpperCase() || "U"}
-                  </div>
-                  <div>
-                    <p style={{ fontWeight:800, fontSize:18 }}>{user.name || "User"}</p>
-                    <p style={{ color:"rgba(255,255,255,0.4)", fontSize:13 }}>Member since 2026</p>
-                  </div>
-                </div>
-                {[
-                  ["📧 Email",      user.email || "—"],
-                  ["🎟 Tickets",    `${registrations.length} booked`],
-                  ["❤️ Wishlist",   `${wishlist.length} saved`],
-                  ["🔔 Reminders",  `${reminders.size} active`],
-                ].map(([label, value]) => (
-                  <div key={label} style={{ display:"flex", justifyContent:"space-between", padding:"12px 0", borderBottom:"1px solid rgba(255,255,255,0.06)" }}>
-                    <span style={{ color:"rgba(255,255,255,0.5)", fontSize:14 }}>{label}</span>
-                    <span style={{ fontWeight:600, fontSize:14 }}>{value}</span>
-                  </div>
-                ))}
-              </div>
-              <button onClick={onLogout}
-                style={{ width:"100%", padding:"13px", borderRadius:12, border:"1px solid rgba(239,68,68,0.3)", background:"rgba(239,68,68,0.08)", color:"#f87171", fontWeight:700, fontSize:14, cursor:"pointer", fontFamily:"inherit" }}>
-                Sign Out
-              </button>
-            </div>
+            <ProfileTab
+              registrations={registrations}
+              wishlist={wishlist}
+              reminders={reminders}
+              onLogout={onLogout}
+            />
           )}
 
         </div>
@@ -368,6 +346,115 @@ function Empty({ icon, text, sub }: { icon: string; text: string; sub: string })
       <div style={{ fontSize:48, marginBottom:16 }}>{icon}</div>
       <p style={{ fontSize:17, fontWeight:600, marginBottom:8, color:"rgba(255,255,255,0.4)" }}>{text}</p>
       <p style={{ fontSize:14 }}>{sub}</p>
+    </div>
+  );
+}
+
+function ProfileTab({
+  registrations,
+  wishlist,
+  reminders,
+  onLogout,
+}: {
+  registrations: any[];
+  wishlist: any[];
+  reminders: Set<string>;
+  onLogout: () => void;
+}) {
+  const tokenData = (() => {
+    try { return JSON.parse(atob((localStorage.getItem("token") || "").split(".")[1])); }
+    catch { return {}; }
+  })();
+
+  const [name,  setName]  = useState(tokenData.name  || "");
+  const [phone, setPhone] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [msg,   setMsg]   = useState("");
+
+  // Load current profile phone
+  useEffect(() => {
+    API.get("/user/profile").then(r => {
+      setPhone(r.data.phone || "");
+      setName(r.data.name  || "");
+    }).catch(() => {});
+  }, []);
+
+  const save = async () => {
+    setSaving(true);
+    setMsg("");
+    try {
+      await API.put("/user/profile", { name, phone });
+      setMsg("✓ Profile updated!");
+    } catch {
+      setMsg("Failed to update profile");
+    } finally {
+      setSaving(false);
+      setTimeout(() => setMsg(""), 3000);
+    }
+  };
+
+  const inputSt: React.CSSProperties = {
+    width: "100%", padding: "11px 14px", borderRadius: 10,
+    background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
+    color: "#fff", fontSize: 14, fontFamily: "inherit", boxSizing: "border-box", outline: "none",
+  };
+
+  return (
+    <div style={{ maxWidth: 480 }}>
+      <div style={{ background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.08)", borderRadius:20, padding:"28px", marginBottom:20 }}>
+        {/* Avatar */}
+        <div style={{ display:"flex", alignItems:"center", gap:16, marginBottom:24 }}>
+          <div style={{ width:64, height:64, borderRadius:18, background:"linear-gradient(135deg,#7c3aed,#db2777)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:28, fontWeight:800 }}>
+            {name?.[0]?.toUpperCase() || "U"}
+          </div>
+          <div>
+            <p style={{ fontWeight:800, fontSize:18 }}>{name || "User"}</p>
+            <p style={{ color:"rgba(255,255,255,0.4)", fontSize:13 }}>
+              {phone ? `📱 ${phone}` : "No phone number set"}
+            </p>
+          </div>
+        </div>
+
+        {/* Editable fields */}
+        <div style={{ display:"flex", flexDirection:"column", gap:14, marginBottom:20 }}>
+          <div>
+            <label style={{ display:"block", color:"rgba(255,255,255,0.4)", fontSize:11, fontWeight:600, textTransform:"uppercase", letterSpacing:"0.6px", marginBottom:7 }}>Full Name</label>
+            <input style={inputSt} value={name} onChange={e => setName(e.target.value)} placeholder="Your name" />
+          </div>
+          <div>
+            <label style={{ display:"block", color:"rgba(255,255,255,0.4)", fontSize:11, fontWeight:600, textTransform:"uppercase", letterSpacing:"0.6px", marginBottom:7 }}>
+              Phone Number <span style={{ color:"#a78bfa" }}>(used for SMS notifications)</span>
+            </label>
+            <input style={inputSt} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+251 9XX XXX XXXX" />
+          </div>
+        </div>
+
+        {msg && (
+          <p style={{ color: msg.startsWith("✓") ? "#4ade80" : "#f87171", fontSize:13, marginBottom:12 }}>{msg}</p>
+        )}
+
+        <button onClick={save} disabled={saving}
+          style={{ width:"100%", padding:"12px", borderRadius:12, border:"none", background:"linear-gradient(135deg,#7c3aed,#db2777)", color:"#fff", fontWeight:700, fontSize:14, cursor:"pointer", fontFamily:"inherit", marginBottom:20 }}>
+          {saving ? "Saving…" : "Save Changes"}
+        </button>
+
+        {/* Stats */}
+        {[
+          ["🎟 Tickets",   `${registrations.length} booked`],
+          ["❤️ Wishlist",  `${wishlist.length} saved`],
+          ["🔔 Reminders", `${reminders.size} active`],
+        ].map(([label, value]) => (
+          <div key={label} style={{ display:"flex", justifyContent:"space-between", padding:"12px 0", borderBottom:"1px solid rgba(255,255,255,0.06)" }}>
+            <span style={{ color:"rgba(255,255,255,0.5)", fontSize:14 }}>{label}</span>
+            <span style={{ fontWeight:600, fontSize:14 }}>{value}</span>
+          </div>
+        ))}
+      </div>
+
+      <button onClick={onLogout}
+        style={{ width:"100%", padding:"13px", borderRadius:12, border:"1px solid rgba(239,68,68,0.3)", background:"rgba(239,68,68,0.08)", color:"#f87171", fontWeight:700, fontSize:14, cursor:"pointer", fontFamily:"inherit" }}>
+        Sign Out
+      </button>
     </div>
   );
 }
