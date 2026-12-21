@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-const SECRET = "mysecret"; // later move to .env
+const SECRET = process.env.JWT_SECRET || "mysecret_dev_only";
 
 export const register = async (req: Request, res: Response) => {
   try {
