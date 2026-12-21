@@ -11,15 +11,18 @@ const transporter = nodemailer.createTransport({
 
 export const sendEmail = async (to: string, subject: string, html: string) => {
   try {
+    console.log(`[EMAIL] Attempting to send to ${to} | Subject: ${subject}`);
+    console.log(`[EMAIL] EMAIL_USER=${process.env.EMAIL_USER} | EMAIL_PASS set=${!!process.env.EMAIL_PASS}`);
     await transporter.sendMail({
       from: `"EventFlow" <${process.env.EMAIL_USER}>`,
       to,
       subject,
       html,
     });
+    console.log(`[EMAIL] ✓ Sent successfully to ${to}`);
     return true;
   } catch (err) {
-    console.error("Email send failed:", err);
+    console.error(`[EMAIL] ✗ Failed to send to ${to}:`, err);
     return false;
   }
 };

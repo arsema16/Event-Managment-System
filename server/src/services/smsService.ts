@@ -15,6 +15,7 @@ import AfricasTalking from "africastalking";
 function getClient() {
   const apiKey   = process.env.AT_API_KEY   || "";
   const username = process.env.AT_USERNAME  || "sandbox";
+  console.log(`[SMS] AT_API_KEY set=${!!apiKey} | AT_USERNAME=${username}`);
   if (!apiKey) {
     console.warn("[SMS] AT_API_KEY not set — SMS will be logged only");
     return null;
