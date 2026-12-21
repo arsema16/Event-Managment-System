@@ -42,7 +42,6 @@ export default function UserDashboard({ onLogout }: { onLogout: () => void }) {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [myEvents, setMyEvents]               = useState<Event[]>([]);
   const [registered, setRegistered]           = useState<Set<string>>(new Set());
-  const [loadingId, setLoadingId]             = useState<string | null>(null);
   const [toast, setToast]                     = useState<{ msg: string; type: "success" | "error" } | null>(null);
 
   const fetchMyEvents = useCallback(() => {
