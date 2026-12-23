@@ -8,8 +8,12 @@
     "build": "npx prisma generate && npx prisma migrate deploy && npx tsc --outDir dist",
     "start": "node dist/index.js",
     "postinstall": "prisma generate",
-    "seed": "ts-node-dev --transpile-only src/seed.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "seed": "ts-node-dev --transpile-only src/scripts/seed.ts",
+    "db:reset": "ts-node-dev --transpile-only src/scripts/resetData.ts",
+    "seed:fresh": "npm run db:reset && npm run seed",
+    "test": "vitest run",
+    "test:email": "ts-node-dev --transpile-only src/scripts/testNotify.ts email",
+    "test:sms": "ts-node-dev --transpile-only src/scripts/testNotify.ts sms"
   },
   "keywords": [],
   "author": "",
@@ -26,6 +30,7 @@
     "jsonwebtoken": "^9.0.3",
     "nodemailer": "^8.0.5",
     "prisma": "^5.22.0",
+    "qrcode": "^1.5.4",
     "resend": "^6.50.0"
   },
   "devDependencies": {
@@ -34,7 +39,11 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^25.6.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
     "ts-node-dev": "^2.0.0",
-    "typescript": "^6.0.2"
+    "typescript": "^6.0.2",
+    "vitest": "^5.1.2"
   }
 }
