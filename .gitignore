@@ -1,0 +1,10 @@
+# Secrets
+.env
+
+# Course handout and design export files: kept locally, not part of the source repository
+*.zip
+SCD_Group_Project_Assignment_*.pdf
+design/
+
+# Editor settings
+.vscode/
