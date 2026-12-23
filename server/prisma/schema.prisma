@@ -7,31 +7,104 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ───────── Users & roles ─────────
+// role: "attendee" | "organizer" | "admin"   (legacy "user" is treated as attendee)
 model User {
   id        String   @id @default(uuid())
   name      String
   email     String   @unique
   phone     String?
   password  String
-  role      String   @default("user")
+  role      String   @default("attendee")
+  status    String   @default("active") // active | suspended
+  avatarUrl String?
+  city      String?
   createdAt DateTime @default(now())
 
-  registrations Registration[]
-  wishlist      Wishlist[]
-  notifications Notification[]
+  emailVerified     Boolean   @default(false)
+  verifyToken       String?
+  resetToken        String?
+  resetTokenExpires DateTime?
+
+  // Organizer profile (only used when role = organizer)
+  orgName        String?
+  orgBio         String?
+  orgTin         String?
+  orgCity        String?
+  payoutMethod   String? // "Telebirr Merchant" | "CBE Birr Business"
+  kycStatus      String  @default("none") // none | pending | verified
+
+  // Notification preferences (attendee/organizer settings pages)
+  prefEmail Boolean @default(true)
+  prefSms   Boolean @default(false)
+  prefPush  Boolean @default(true)
+
+  registrations  Registration[]
+  wishlist       Wishlist[]
+  notifications  Notification[]
+  events         Event[]        @relation("OrganizerEvents")
+  transactions   Transaction[]
+  following      Follow[]       @relation("Follower")
+  followers      Follow[]       @relation("Organizer")
+  promoCodes     DiscountCode[]
 }
 
+model Follow {
+  id          String   @id @default(uuid())
+  followerId  String
+  organizerId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  organizer User @relation("Organizer", fields: [organizerId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, organizerId])
+}
+
+// ───────── Events & ticket tiers ─────────
+// status: draft | pending | approved | flagged | suspended | rejected | changes_requested
 model Event {
   id          String   @id @default(uuid())
   title       String
   description String
   date        DateTime
+  endDate     DateTime?
   location    String
-  price       Float
+  city        String   @default("Addis Ababa")
+  category    String   @default("Music & Concerts")
+  imageUrl    String?
+  price       Float    // lowest active tier price ("From X ETB"); kept in sync by organizer controller
+  capacity    Int      @default(0)
+  status      String   @default("approved")
+  flagReason  String?
+  adminNote   String?
+  gate        String   @default("Gate A")
+  doorsOpen   String?
+  highlights  Json?    // [{ title, text, icon }]
+  organizerId String?
   createdAt   DateTime @default(now())
 
+  organizer     User?          @relation("OrganizerEvents", fields: [organizerId], references: [id])
+  tiers         TicketTier[]
   registrations Registration[]
   wishlist      Wishlist[]
+  transactions  Transaction[]
+  promoCodes    DiscountCode[]
+}
+
+model TicketTier {
+  id          String  @id @default(uuid())
+  eventId     String
+  name        String
+  description String?
+  price       Float
+  capacity    Int
+  sold        Int     @default(0)
+  active      Boolean @default(true) // false = paused
+  createdAt   DateTime @default(now())
+
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  registrations Registration[]
 }
 
 model Wishlist {
@@ -41,46 +114,96 @@ model Wishlist {
   createdAt DateTime @default(now())
 
   user  User  @relation(fields: [userId], references: [id])
-  event Event @relation(fields: [eventId], references: [id])
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@unique([userId, eventId])
 }
 
+// ───────── Orders / tickets ─────────
+// status: confirmed | checked-in | cancelled | refunded
 model Registration {
-  id           String   @id @default(uuid())
-  userId       String
-  eventId      String
-  ticketType   String   @default("General Admission")
-  quantity     Int      @default(1)
-  totalAmount  Float    @default(0)
-  paymentMethod String  @default("card")
-  status       String   @default("confirmed")
-  ticketCode   String   @unique @default(uuid())
-  createdAt    DateTime @default(now())
+  id            String   @id @default(uuid())
+  userId        String
+  eventId       String
+  tierId        String?
+  ticketType    String   @default("General Admission")
+  quantity      Int      @default(1)
+  totalAmount   Float    @default(0)
+  feeAmount     Float    @default(0)
+  paymentMethod String   @default("card")
+  status        String   @default("confirmed")
+  ticketCode    String   @unique @default(uuid()) // e.g. TKT-8942-MRQ
+  attendeeName  String?
+  attendeeEmail String?
+  promoCode     String?
+  checkedInAt   DateTime?
+  createdAt     DateTime @default(now())
 
-  user  User  @relation(fields: [userId], references: [id])
-  event Event @relation(fields: [eventId], references: [id])
+  user         User          @relation(fields: [userId], references: [id])
+  event        Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tier         TicketTier?   @relation(fields: [tierId], references: [id])
+  transactions Transaction[]
+}
+
+// status: pending | settled | failed | refunded ; gateway: Telebirr | CBE Birr | Card
+model Transaction {
+  id             String   @id @default(uuid())
+  reference      String   @unique // TXN-994021
+  userId         String
+  eventId        String
+  registrationId String?
+  gateway        String   @default("Card")
+  amount         Float
+  fee            Float    @default(0)
+  status         String   @default("settled")
+  createdAt      DateTime @default(now())
+
+  user         User          @relation(fields: [userId], references: [id])
+  event        Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  registration Registration? @relation(fields: [registrationId], references: [id])
 }
 
 model DiscountCode {
-  id          String   @id @default(uuid())
-  code        String   @unique
-  discount    Float    // percentage 0-100
-  maxUses     Int      @default(100)
-  usedCount   Int      @default(0)
+  id          String    @id @default(uuid())
+  code        String    @unique
+  discount    Float     @default(0) // percentage 0-100 (0 when fixedAmount used)
+  fixedAmount Float?    // ETB off
+  tierName    String?   // restrict to a tier
+  maxUses     Int       @default(100)
+  usedCount   Int       @default(0)
   expiresAt   DateTime?
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
+  active      Boolean   @default(true)
+  eventId     String?
+  organizerId String?
+  createdAt   DateTime  @default(now())
+
+  event     Event? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  organizer User?  @relation(fields: [organizerId], references: [id])
 }
 
+// ───────── Platform ─────────
 model Notification {
   id        String   @id @default(uuid())
   userId    String
   title     String
   message   String
   read      Boolean  @default(false)
-  type      String   @default("info") // info | promo | reminder
+  type      String   @default("info") // info | promo | reminder | ticket | payment | system
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id])
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  topic     String   @default("General")
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
 }
