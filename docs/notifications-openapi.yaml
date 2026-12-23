@@ -1,0 +1,209 @@
+openapi: 3.0.3
+info:
+  title: MELA Notifications Service (internal)
+  version: 1.0.0
+  description: Internal contract between the API and the notifications service. Not exposed to browsers.
+servers:
+  - url: http://notifications:4000
+components:
+  securitySchemes:
+    internalKey:
+      type: apiKey
+      in: header
+      name: x-internal-key
+  responses:
+    Unauthorized:
+      description: Missing or wrong x-internal-key
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    BadRequest:
+      description: Invalid body
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+    EmailResult:
+      type: object
+      required: [ok, provider]
+      properties:
+        ok: { type: boolean }
+        provider: { type: string, enum: [smtp, gmail, none] }
+        id: { type: string }
+        error: { type: string }
+    SmsResult:
+      type: object
+      required: [ok, provider]
+      properties:
+        ok: { type: boolean }
+        provider: { type: string, enum: [afromessage, africastalking, none] }
+        to: { type: string }
+        id: { type: string }
+        error: { type: string }
+    NotifyRequest:
+      type: object
+      required: [userId, title, message]
+      properties:
+        userId: { type: string }
+        title: { type: string }
+        message: { type: string }
+        type: { type: string }
+        email:
+          type: object
+          required: [subject, html]
+          properties:
+            subject: { type: string }
+            html: { type: string }
+        sms: { type: string }
+    NotifyResult:
+      type: object
+      required: [inApp]
+      properties:
+        inApp: { type: boolean }
+        email: { $ref: "#/components/schemas/EmailResult" }
+        sms: { $ref: "#/components/schemas/SmsResult" }
+    Ok:
+      type: object
+      properties:
+        ok: { type: boolean }
+paths:
+  /health:
+    get:
+      summary: Channel status (no secrets, no key needed)
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  email:
+                    type: object
+                    properties:
+                      configured: { type: boolean }
+                      provider: { type: string }
+                  sms:
+                    type: object
+                    properties:
+                      configured: { type: boolean }
+                      provider: { type: string }
+  /internal/notify:
+    post:
+      summary: In-app notification, optionally with e-mail and SMS
+      security: [{ internalKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NotifyRequest" }
+      responses:
+        "200":
+          description: Result per channel
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotifyResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /internal/notify-many:
+    post:
+      summary: In-app notifications for several users
+      security: [{ internalKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rows]
+              properties:
+                rows:
+                  type: array
+                  maxItems: 10000
+                  items:
+                    type: object
+                    required: [userId, title, message]
+                    properties:
+                      userId: { type: string }
+                      title: { type: string }
+                      message: { type: string }
+                      type: { type: string }
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ok" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /internal/ticket-issued:
+    post:
+      summary: Send the ticket confirmation (in-app, e-mail with QR, SMS); idempotent per order
+      security: [{ internalKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [registrationId]
+              properties:
+                registrationId: { type: string }
+      responses:
+        "200":
+          description: Processed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ok" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /internal/email:
+    post:
+      summary: Send one e-mail
+      security: [{ internalKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to, subject, html]
+              properties:
+                to: { type: string }
+                subject: { type: string }
+                html: { type: string }
+      responses:
+        "200":
+          description: Delivery result (ok is false when e-mail is not configured)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /internal/sms:
+    post:
+      summary: Send one SMS
+      security: [{ internalKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to, body]
+              properties:
+                to: { type: string }
+                body: { type: string }
+      responses:
+        "200":
+          description: Delivery result (ok is false when SMS is not configured)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SmsResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }

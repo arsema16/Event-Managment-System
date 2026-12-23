@@ -1,0 +1,2294 @@
+openapi: 3.0.3
+info:
+  title: MELA API
+  version: 1.0.0
+  description: |
+    REST contract for the Event Ticketing and Management System (P5).
+
+    The backend is one Express service made of 8 components, each owning its own routes:
+    Auth (accounts, JWT, profiles), Events (catalogue, organizer studio, moderation, promo codes, wishlist),
+    Ticketing (orders, tickets, attendee pages), Payments (Chapa gateway adapter and webhook),
+    Notifications (in-app, e-mail and SMS), Scanner (gate check-in), Reports (organizer and admin reports)
+    and Admin (users, organizers, platform settings, contact form).
+
+    Base URL: http://127.0.0.1:5000/api
+
+    Protected routes need an `Authorization: Bearer <JWT>` header. The roles are attendee, organizer and admin.
+    Admins pass every organizer and attendee guard. A missing or invalid token gives 401, a role that is not
+    allowed gives 403. Unexpected server errors return 500 with `{ "error": "..." }` and are not repeated on every operation.
+servers:
+  - url: http://127.0.0.1:5000/api
+tags:
+  - { name: Auth, description: "Accounts, login, e-mail verification and profiles" }
+  - { name: Events, description: "Public catalogue, organizer events and tiers, promo codes, moderation, wishlist and following" }
+  - { name: Ticketing, description: "Orders, tickets, price previews and the attendee pages" }
+  - { name: Payments, description: "Chapa checkout verification and webhook" }
+  - { name: Notifications, description: "In-app notifications, e-mail and SMS broadcasts" }
+  - { name: Scanner, description: "Gate scanning and check-in" }
+  - { name: Reports, description: "Organizer and admin dashboards and reports" }
+  - { name: Admin, description: "User, organizer and settings management" }
+  - { name: Public, description: "Routes that need no login" }
+security: [{ bearerAuth: [] }]
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    BadRequest:
+      description: Invalid input
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Unauthorized:
+      description: Missing or invalid token
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Forbidden:
+      description: The caller's role or ownership does not allow this
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: Not found
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Message:
+      description: OK
+      content: { application/json: { schema: { $ref: "#/components/schemas/Message" } } }
+    SavedEvent: { description: Event saved, content: { application/json: { schema: { type: object, properties: { event: { $ref: "#/components/schemas/Event" }, status: { $ref: "#/components/schemas/EventStatus" }, message: { type: string } } } } } }
+    ModeratedEvent: { description: The updated event, content: { application/json: { schema: { $ref: "#/components/schemas/AdminEventRow" } } } }
+    WishlistItem: { description: Saved, content: { application/json: { schema: { type: object, properties: { id: { type: string }, userId: { type: string }, eventId: { type: string }, createdAt: { type: string, format: date-time } } } } } }
+  schemas:
+    ModerationNote:
+      type: object
+      properties:
+        note: { type: string, description: "reason is accepted as an alias" }
+    EventWithCount:
+      allOf:
+        - { $ref: "#/components/schemas/Event" }
+        - type: object
+          properties:
+            _count: { type: object, properties: { registrations: { type: integer } } }
+    BroadcastEntry:
+      type: object
+      properties:
+        title: { type: string }
+        message: { type: string }
+        audience: { type: string }
+        channels: { type: array, items: { type: string } }
+        recipients: { type: integer }
+        sentAt: { type: string, format: date-time }
+        delivery: { type: object, additionalProperties: { type: object, properties: { attempted: { type: integer }, sent: { type: integer }, failed: { type: integer }, firstError: { type: string } } } }
+    ReportEvent:
+      type: object
+      properties: { title: { type: string }, date: { type: string, format: date-time }, location: { type: string }, price: { type: number }, tickets: { type: integer }, revenue: { type: number }, byType: { type: object } }
+    Error:
+      type: object
+      properties: { error: { type: string } }
+    Message:
+      type: object
+      properties: { message: { type: string } }
+    Role:
+      type: string
+      enum: [attendee, organizer, admin]
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string, nullable: true }
+        role: { $ref: "#/components/schemas/Role" }
+        avatarUrl: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        emailVerified: { type: boolean }
+        orgName: { type: string, nullable: true }
+        kycStatus: { type: string, enum: [none, pending, verified] }
+        status: { type: string, enum: [active, suspended] }
+    Organizer:
+      type: object
+      description: Organizer summary embedded in catalogue events.
+      properties:
+        id: { type: string }
+        name: { type: string }
+        orgName: { type: string }
+        kycStatus: { type: string, enum: [none, pending, verified] }
+        avatarUrl: { type: string, nullable: true }
+    Tier:
+      type: object
+      properties:
+        id: { type: string }
+        eventId: { type: string }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        price: { type: number }
+        capacity: { type: integer }
+        sold: { type: integer }
+        active: { type: boolean, description: "false means the tier is paused" }
+        createdAt: { type: string, format: date-time }
+    PublicTier:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        price: { type: number }
+        capacity: { type: integer }
+        sold: { type: integer }
+        remaining: { type: integer }
+    TierInput:
+      type: object
+      required: [name, price, capacity]
+      properties:
+        id: { type: string, description: "Set to update an existing tier when saving an event" }
+        name: { type: string }
+        description: { type: string }
+        price: { type: number, minimum: 0 }
+        capacity: { type: integer, minimum: 1 }
+        active: { type: boolean }
+    EventStatus:
+      type: string
+      enum: [draft, pending, approved, flagged, suspended, rejected, changes_requested]
+    Event:
+      type: object
+      description: An event row.
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        date: { type: string, format: date-time }
+        endDate: { type: string, format: date-time, nullable: true }
+        location: { type: string }
+        city: { type: string }
+        category: { type: string }
+        imageUrl: { type: string, nullable: true }
+        price: { type: number, description: "Lowest active tier price" }
+        capacity: { type: integer }
+        status: { $ref: "#/components/schemas/EventStatus" }
+        flagReason: { type: string, nullable: true }
+        adminNote: { type: string, nullable: true }
+        gate: { type: string }
+        doorsOpen: { type: string, nullable: true }
+        highlights: { type: array, nullable: true, items: { $ref: "#/components/schemas/Highlight" } }
+        organizerId: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    Highlight:
+      type: object
+      properties: { title: { type: string }, text: { type: string }, icon: { type: string } }
+    CatalogueEvent:
+      description: An event as shown in the public catalogue (tiers folded into price, capacity and remaining).
+      allOf:
+        - { $ref: "#/components/schemas/Event" }
+        - type: object
+          properties:
+            remaining: { type: integer }
+            soldPercent: { type: integer }
+            organizer: { type: object, nullable: true, allOf: [{ $ref: "#/components/schemas/Organizer" }] }
+    EventDetail:
+      description: A catalogue event with its active tiers.
+      allOf:
+        - { $ref: "#/components/schemas/CatalogueEvent" }
+        - type: object
+          properties:
+            tiers: { type: array, items: { $ref: "#/components/schemas/PublicTier" } }
+            highlights: { type: array, items: { $ref: "#/components/schemas/Highlight" } }
+            label: { type: string, nullable: true, description: "Selling Fast when 70% or more is sold" }
+            isWishlisted: { type: boolean, description: "Only present when a valid token is sent" }
+            organizer:
+              type: object
+              properties:
+                id: { type: string }
+                name: { type: string }
+                orgName: { type: string }
+                kycStatus: { type: string }
+                avatarUrl: { type: string, nullable: true }
+                eventsHosted: { type: integer }
+                followerCount: { type: integer }
+                isFollowing: { type: boolean }
+    EventCard:
+      type: object
+      description: Compact event shape used on attendee pages.
+      properties:
+        id: { type: string }
+        title: { type: string }
+        date: { type: string, format: date-time }
+        endDate: { type: string, format: date-time, nullable: true }
+        location: { type: string }
+        city: { type: string }
+        imageUrl: { type: string, nullable: true }
+        price: { type: number }
+        doorsOpen: { type: string, nullable: true }
+        category: { type: string }
+    AdminEventRow:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        organizer: { type: string }
+        organizerId: { type: string, nullable: true }
+        category: { type: string }
+        date: { type: string, format: date-time }
+        city: { type: string }
+        location: { type: string }
+        capacity: { type: integer }
+        price: { type: number }
+        status: { $ref: "#/components/schemas/EventStatus" }
+        imageUrl: { type: string, nullable: true }
+        flagReason: { type: string, nullable: true }
+        adminNote: { type: string, nullable: true }
+    EventInput:
+      type: object
+      description: Fields for creating or saving an organizer event. Only title is required on create.
+      properties:
+        title: { type: string }
+        description: { type: string }
+        location: { type: string }
+        city: { type: string }
+        category: { type: string }
+        date: { type: string, format: date-time }
+        endDate: { type: string, format: date-time, nullable: true }
+        imageUrl: { type: string, nullable: true, description: "Resized data URL, at most about 5 MB" }
+        capacity: { type: integer }
+        gate: { type: string }
+        doorsOpen: { type: string }
+        highlights: { type: array, items: { $ref: "#/components/schemas/Highlight" } }
+        tiers: { type: array, items: { $ref: "#/components/schemas/TierInput" }, description: "Tiers with an id are updated, others created, missing ones removed (or deactivated if they have sales)" }
+        publish: { type: boolean, description: "true submits the event for approval (or publishes it when approval is not required)" }
+    Registration:
+      type: object
+      description: An order and its ticket.
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        eventId: { type: string }
+        tierId: { type: string, nullable: true }
+        ticketType: { type: string, description: Tier name }
+        quantity: { type: integer }
+        totalAmount: { type: number }
+        feeAmount: { type: number }
+        paymentMethod: { type: string }
+        status: { type: string, enum: [pending, confirmed, checked-in, cancelled, refunded] }
+        ticketCode: { type: string, description: "Encoded in the QR ticket, e.g. TKT-8942-MRQ" }
+        attendeeName: { type: string, nullable: true }
+        attendeeEmail: { type: string, nullable: true }
+        promoCode: { type: string, nullable: true }
+        checkedInAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+    Transaction:
+      type: object
+      properties:
+        id: { type: string }
+        reference: { type: string, description: "e.g. TXN-994021" }
+        userId: { type: string }
+        eventId: { type: string }
+        registrationId: { type: string, nullable: true }
+        gateway: { type: string }
+        amount: { type: number }
+        fee: { type: number }
+        status: { type: string, enum: [pending, settled, failed, refunded] }
+        createdAt: { type: string, format: date-time }
+    RegistrationWithRelations:
+      allOf:
+        - { $ref: "#/components/schemas/Registration" }
+        - type: object
+          properties:
+            event: { $ref: "#/components/schemas/Event" }
+            tier: { type: object, nullable: true, allOf: [{ $ref: "#/components/schemas/Tier" }] }
+            transactions: { type: array, items: { $ref: "#/components/schemas/Transaction" } }
+    Ticket:
+      description: One ticket with its event, tier, buyer and latest payment.
+      allOf:
+        - { $ref: "#/components/schemas/Registration" }
+        - type: object
+          properties:
+            event:
+              allOf:
+                - { $ref: "#/components/schemas/Event" }
+                - type: object
+                  properties:
+                    organizer:
+                      type: object
+                      nullable: true
+                      properties: { id: { type: string }, name: { type: string }, orgName: { type: string, nullable: true } }
+            tier: { type: object, nullable: true, allOf: [{ $ref: "#/components/schemas/Tier" }] }
+            user: { type: object, properties: { id: { type: string }, name: { type: string }, email: { type: string } } }
+            transactions:
+              type: array
+              items: { type: object, properties: { reference: { type: string }, status: { type: string } } }
+    TicketSummary:
+      type: object
+      description: A paid ticket as listed on the attendee pages.
+      properties:
+        id: { type: string }
+        ticketCode: { type: string }
+        quantity: { type: integer }
+        tier: { type: string }
+        totalAmount: { type: number }
+        status: { type: string }
+        active: { type: boolean, description: "Paid and the event has not happened yet" }
+        paymentMethod: { type: string }
+        createdAt: { type: string, format: date-time }
+        checkedInAt: { type: string, format: date-time, nullable: true }
+        bookingRef: { type: string, example: MELA-89241 }
+        event: { $ref: "#/components/schemas/EventCard" }
+    Quote:
+      type: object
+      description: Whole-ETB price breakdown. The platform fee is charged on the discounted amount.
+      properties:
+        subtotal: { type: integer }
+        discount: { type: integer }
+        fee: { type: integer }
+        total: { type: integer }
+    DiscountCode:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        discount: { type: number, description: "Percent 0-100, 0 when fixedAmount is used" }
+        fixedAmount: { type: number, nullable: true }
+        tierName: { type: string, nullable: true }
+        maxUses: { type: integer }
+        usedCount: { type: integer }
+        expiresAt: { type: string, format: date-time, nullable: true }
+        active: { type: boolean }
+        eventId: { type: string, nullable: true }
+        organizerId: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    Notification:
+      type: object
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        title: { type: string }
+        message: { type: string }
+        read: { type: boolean }
+        type: { type: string, description: "info, promo, reminder, ticket, payment, system, moderation, checkin or sales" }
+        createdAt: { type: string, format: date-time }
+    AttendeeProfile:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        city: { type: string }
+        avatarUrl: { type: string, nullable: true }
+        role: { type: string }
+        prefs:
+          type: object
+          properties: { reminders: { type: boolean }, lowStock: { type: boolean } }
+    OrganizerProfile:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string, nullable: true }
+        avatarUrl: { type: string, nullable: true }
+        orgName: { type: string, nullable: true }
+        orgBio: { type: string, nullable: true }
+        orgTin: { type: string, nullable: true }
+        orgCity: { type: string, nullable: true }
+        payoutMethod: { type: string, nullable: true, enum: [Telebirr Merchant, CBE Birr Business] }
+        kycStatus: { type: string, enum: [none, pending, verified] }
+        prefEmail: { type: boolean }
+        prefSms: { type: boolean }
+        prefPush: { type: boolean }
+    ScanResult:
+      type: object
+      properties:
+        result: { type: string, enum: [valid, duplicate, invalid] }
+        message: { type: string }
+        ticketCode: { type: string }
+        attendeeName: { type: string, description: "Not present on invalid scans" }
+        tierName: { type: string, description: "Not present on invalid scans" }
+        quantity: { type: integer, description: "Not present on invalid scans" }
+        eventId: { type: string, description: "Not present on invalid scans" }
+        eventTitle: { type: string, description: "Not present on invalid scans" }
+        capacity: { type: integer }
+        checkedAt: { type: string, format: date-time, nullable: true, description: "Not present on invalid scans" }
+        checkedIn: { type: integer, description: "People admitted so far for the event" }
+    TransactionRow:
+      type: object
+      description: A transaction as the admin ledger lists it.
+      properties:
+        id: { type: string }
+        reference: { type: string }
+        user: { type: string }
+        email: { type: string }
+        event: { type: string }
+        gateway: { type: string }
+        amount: { type: number }
+        fee: { type: number }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+    PlatformSettings:
+      type: object
+      properties:
+        platformFeePercent: { type: number }
+        currency: { type: string }
+        requireEventApproval: { type: boolean }
+        enforce2fa: { type: boolean }
+    LabelledRevenue:
+      type: object
+      properties: { label: { type: string }, revenue: { type: number }, pct: { type: integer } }
+paths:
+  # ---------------------------------------------------------------- Auth
+  /auth/register:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Create an account
+      description: Admins cannot self-register. Any role other than organizer creates an attendee. Sends a verification e-mail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string }
+                email: { type: string }
+                password: { type: string, minLength: 8 }
+                phone: { type: string }
+                role: { type: string, enum: [attendee, organizer] }
+                orgName: { type: string, description: "Organizer accounts only, defaults to name" }
+      responses:
+        "200":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  userId: { type: string }
+                  token: { type: string }
+                  user: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Log in and receive a JWT (valid 7 days)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string }, password: { type: string } } } } }
+      responses:
+        "200":
+          description: JWT and user
+          content: { application/json: { schema: { type: object, properties: { token: { type: string }, user: { $ref: "#/components/schemas/User" } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user
+      responses:
+        "200": { description: User, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /auth/verify-email:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Confirm e-mail with the emailed token
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [token], properties: { token: { type: string } } } } }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /auth/resend-verification:
+    post:
+      tags: [Auth]
+      summary: Send the verification e-mail again
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { description: The e-mail could not be sent, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Send a password reset link
+      description: Always answers 200 so addresses cannot be probed.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { email: { type: string } } } } }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Set a new password with the reset token
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [token, password], properties: { token: { type: string }, password: { type: string, minLength: 8 } } } } }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /public/email-otp/send:
+    post:
+      tags: [Auth]
+      summary: E-mail a 6-digit verification code (valid 10 minutes)
+      description: Needs a login even though the path is under /public.
+      responses:
+        "200":
+          description: Code sent, or the account was already verified
+          content: { application/json: { schema: { type: object, properties: { message: { type: string }, verified: { type: boolean, description: "true only when already verified" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { description: The e-mail could not be sent, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /public/email-otp/verify:
+    post:
+      tags: [Auth]
+      summary: Confirm the 6-digit code
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, pattern: "^[0-9]{6}$" } } } } }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "400":
+          description: Invalid or expired code
+          content: { application/json: { schema: { type: object, properties: { error: { type: string }, code: { type: string, enum: [invalid, expired] } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /user/profile:
+    get:
+      tags: [Auth]
+      summary: Basic profile of the current user
+      responses:
+        "200":
+          description: Profile
+          content: { application/json: { schema: { type: object, properties: { id: { type: string }, name: { type: string }, email: { type: string }, phone: { type: string, nullable: true }, role: { type: string }, createdAt: { type: string, format: date-time } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Auth]
+      summary: Update name and phone
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { name: { type: string }, phone: { type: string } } } } }
+      responses:
+        "200":
+          description: Updated profile
+          content: { application/json: { schema: { type: object, properties: { id: { type: string }, name: { type: string }, email: { type: string }, phone: { type: string, nullable: true }, role: { type: string } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /attendee/profile:
+    get:
+      tags: [Auth]
+      summary: My attendee profile
+      description: "Role: attendee, organizer or admin."
+      responses:
+        "200": { description: Profile, content: { application/json: { schema: { $ref: "#/components/schemas/AttendeeProfile" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Auth]
+      summary: Update profile and notification preferences
+      description: "Role: attendee, organizer or admin. avatarUrl is an http(s) URL or a png/jpeg/webp data URL (under about 1.5 MB). Name needs at least 2 characters."
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 2 }
+                phone: { type: string }
+                city: { type: string }
+                avatarUrl: { type: string, nullable: true }
+                prefs: { type: object, properties: { reminders: { type: boolean }, lowStock: { type: boolean } } }
+      responses:
+        "200": { description: Updated profile, content: { application/json: { schema: { $ref: "#/components/schemas/AttendeeProfile" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /attendee/password:
+    put:
+      tags: [Auth]
+      summary: Change password
+      description: "Role: attendee, organizer or admin."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [currentPassword, newPassword], properties: { currentPassword: { type: string }, newPassword: { type: string, minLength: 8 } } } } }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizer/profile:
+    get:
+      tags: [Auth]
+      summary: My organizer profile
+      description: "Role: organizer or admin."
+      responses:
+        "200": { description: Profile, content: { application/json: { schema: { $ref: "#/components/schemas/OrganizerProfile" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Auth]
+      summary: Update organizer profile, payout method and preferences
+      description: "Role: organizer or admin. Adding a TIN moves kycStatus from none to pending."
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                phone: { type: string }
+                orgName: { type: string }
+                orgBio: { type: string }
+                orgTin: { type: string }
+                orgCity: { type: string }
+                payoutMethod: { type: string, enum: [Telebirr Merchant, CBE Birr Business] }
+                avatarUrl: { type: string }
+                prefEmail: { type: boolean }
+                prefSms: { type: boolean }
+                prefPush: { type: boolean }
+      responses:
+        "200": { description: Updated profile, content: { application/json: { schema: { $ref: "#/components/schemas/OrganizerProfile" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------------------------------------------------------- Events: public catalogue
+  /public/events:
+    get:
+      tags: [Events, Public]
+      security: []
+      summary: Approved upcoming events
+      parameters:
+        - { name: q, in: query, description: "Matches title, location or organizer name", schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: city, in: query, schema: { type: string } }
+        - { name: date, in: query, schema: { type: string, enum: [weekend, month] } }
+        - { name: maxPrice, in: query, schema: { type: number } }
+        - { name: sort, in: query, description: "Default is by percent sold", schema: { type: string, enum: [price-asc, price-desc, date] } }
+      responses:
+        "200": { description: Events, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CatalogueEvent" } } } } }
+  /public/events/{id}:
+    get:
+      tags: [Events, Public]
+      security: []
+      summary: Event detail with active tiers and organizer
+      description: Non-approved events are visible only to their organizer and to admins (send a token). Otherwise 404.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Event, content: { application/json: { schema: { $ref: "#/components/schemas/EventDetail" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /public/featured:
+    get:
+      tags: [Events, Public]
+      security: []
+      summary: Up to 4 featured events (verified organizers first, then soonest)
+      responses:
+        "200": { description: Events, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CatalogueEvent" } } } } }
+  /public/trending:
+    get:
+      tags: [Events, Public]
+      security: []
+      summary: Top 3 events by percent sold
+      responses:
+        "200":
+          description: Events with a label
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - { $ref: "#/components/schemas/CatalogueEvent" }
+                    - { type: object, properties: { label: { type: string } } }
+  /public/categories:
+    get:
+      tags: [Events, Public]
+      security: []
+      summary: Categories with upcoming event counts
+      responses:
+        "200":
+          description: Categories
+          content: { application/json: { schema: { type: array, items: { type: object, properties: { name: { type: string }, description: { type: string }, count: { type: integer } } } } } }
+  /public/cities:
+    get:
+      tags: [Events, Public]
+      security: []
+      summary: Cities that have upcoming events
+      responses:
+        "200": { description: City names, content: { application/json: { schema: { type: array, items: { type: string } } } } }
+  /public/organizers/{id}:
+    get:
+      tags: [Events, Public]
+      security: []
+      summary: Public organizer profile with upcoming and past events
+      description: isFollowing is only true when a valid token of a follower is sent.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Organizer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  bio: { type: string, nullable: true }
+                  city: { type: string, nullable: true }
+                  email: { type: string }
+                  avatarUrl: { type: string, nullable: true }
+                  kycStatus: { type: string }
+                  eventsHosted: { type: integer }
+                  followerCount: { type: integer }
+                  isFollowing: { type: boolean }
+                  upcoming: { type: array, items: { $ref: "#/components/schemas/CatalogueEvent" } }
+                  past: { type: array, items: { $ref: "#/components/schemas/CatalogueEvent" } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /public/organizers/{id}/follow:
+    post:
+      tags: [Events]
+      summary: Follow or unfollow an organizer (toggle)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: New follow state
+          content: { application/json: { schema: { type: object, properties: { following: { type: boolean }, followerCount: { type: integer } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------------------------------------------------------- Events: organizer studio
+  /organizer/events:
+    get:
+      tags: [Reports]
+      summary: My events with tickets sold and revenue
+      description: "Role: organizer or admin (admins see every event). Served by the Reports component."
+      responses:
+        "200":
+          description: Event list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        title: { type: string }
+                        date: { type: string, format: date-time }
+                        location: { type: string }
+                        city: { type: string }
+                        imageUrl: { type: string, nullable: true }
+                        status: { $ref: "#/components/schemas/EventStatus" }
+                        capacity: { type: integer }
+                        gate: { type: string }
+                        price: { type: number }
+                        tiersCount: { type: integer }
+                        sold: { type: integer }
+                        revenue: { type: number }
+                  counts: { type: object, additionalProperties: { type: integer }, description: "Event count per status, plus all" }
+                  activeSold: { type: integer }
+                  activeCapacity: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Events]
+      summary: Create an event with tiers (draft, or submit for approval)
+      description: "Role: organizer or admin. With publish true the event becomes pending when the requireEventApproval setting is on, otherwise approved."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/EventInput" } } }
+      responses:
+        "201": { $ref: "#/components/responses/SavedEvent" }
+        "400":
+          description: Validation failed (errors lists every publish problem)
+          content: { application/json: { schema: { type: object, properties: { error: { type: string }, errors: { type: array, items: { type: string } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /organizer/events/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Events]
+      summary: One of my events with its tiers
+      description: "Role: organizer (own events) or admin."
+      responses:
+        "200":
+          description: Event with tiers
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Event" }
+                  - { type: object, properties: { tiers: { type: array, items: { $ref: "#/components/schemas/Tier" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Events]
+      summary: Save changes to an event and its tiers
+      description: "Role: organizer (own events) or admin."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/EventInput" } } }
+      responses:
+        "200": { $ref: "#/components/responses/SavedEvent" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Events]
+      summary: Delete an event, or cancel it when it already has orders
+      description: "Role: organizer (own events) or admin."
+      responses:
+        "200":
+          description: Deleted, or cancelled (status becomes suspended) when orders exist
+          content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean }, cancelled: { type: boolean }, message: { type: string } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizer/events/{id}/tiers:
+    post:
+      tags: [Events]
+      summary: Add a ticket tier
+      description: "Role: organizer (own events) or admin."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/TierInput" } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Tier" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizer/tiers/{tierId}:
+    parameters:
+      - { name: tierId, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Events]
+      summary: Edit a tier
+      description: "Role: organizer (own tiers) or admin. Capacity cannot drop below the tickets already sold."
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { name: { type: string }, description: { type: string }, price: { type: number }, capacity: { type: integer } } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Tier" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Events]
+      summary: Delete a tier that has no sales
+      description: "Role: organizer (own tiers) or admin."
+      responses:
+        "200": { description: Deleted, content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizer/tiers/{tierId}/pause:
+    patch:
+      tags: [Events]
+      summary: Pause or resume a tier
+      description: "Role: organizer (own tiers) or admin. Without a body the current state is flipped."
+      parameters:
+        - { name: tierId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { active: { type: boolean } } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Tier" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizer/promo-codes:
+    get:
+      tags: [Events]
+      summary: My promo codes
+      description: "Role: organizer or admin (admins see all). With eventId, codes of that event plus platform-wide codes."
+      parameters:
+        - { name: eventId, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Codes, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/DiscountCode" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Events]
+      summary: Create a promo code for one of my events
+      description: "Role: organizer (own events) or admin."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, eventId]
+              properties:
+                code: { type: string, pattern: "^[A-Za-z0-9_-]{3,24}$", description: Stored upper-case }
+                eventId: { type: string }
+                discount: { type: number, minimum: 1, maximum: 100, description: Percent }
+                fixedAmount: { type: number, description: "ETB off, used instead of discount" }
+                tierName: { type: string }
+                maxUses: { type: integer, default: 100 }
+                expiresAt: { type: string, format: date-time }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/DiscountCode" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The code already exists, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /organizer/promo-codes/{id}:
+    delete:
+      tags: [Events]
+      summary: Delete a promo code
+      description: "Role: organizer (own codes) or admin."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Deleted, content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------------------------------------------------------- Events: admin moderation and platform discounts
+  /admin/events:
+    get:
+      tags: [Events]
+      summary: Events for the moderation console
+      description: "Role: admin. Up to 300 events by date. The status value published means approved."
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: q, in: query, description: "Title or organizer name", schema: { type: string } }
+      responses:
+        "200":
+          description: Events and the pending count
+          content: { application/json: { schema: { type: object, properties: { pendingApprovals: { type: integer }, events: { type: array, items: { $ref: "#/components/schemas/AdminEventRow" } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/approvals:
+    get:
+      tags: [Events]
+      summary: Approval queue with counts
+      description: "Role: admin. Events in pending, flagged, changes_requested or approved status (newest 100), pending first."
+      responses:
+        "200":
+          description: Queue
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  counts:
+                    type: object
+                    properties: { all: { type: integer }, pending: { type: integer }, flagged: { type: integer }, approved: { type: integer }, changes: { type: integer } }
+                  events: { type: array, items: { $ref: "#/components/schemas/AdminEventRow" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/events/{id}/approve:
+    post:
+      tags: [Events]
+      summary: Approve an event
+      description: "Role: admin. Clears the flag and note, and notifies the organizer."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content: { application/json: { schema: { $ref: "#/components/schemas/ModerationNote" } } }
+      responses:
+        "200": { $ref: "#/components/responses/ModeratedEvent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/events/{id}/request-changes:
+    post:
+      tags: [Events]
+      summary: Ask the organizer for changes
+      description: "Role: admin. Sets status changes_requested and stores the note as adminNote."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ModerationNote" } } }
+      responses:
+        "200": { $ref: "#/components/responses/ModeratedEvent" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/events/{id}/suspend:
+    post:
+      tags: [Events]
+      summary: Suspend an event
+      description: "Role: admin. Sets status suspended and stores the optional note as flagReason."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content: { application/json: { schema: { $ref: "#/components/schemas/ModerationNote" } } }
+      responses:
+        "200": { $ref: "#/components/responses/ModeratedEvent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/events/{id}/request-permit:
+    post:
+      tags: [Events]
+      summary: Ask the organizer for a venue permit
+      description: "Role: admin. Status is unchanged, the optional note is stored as adminNote."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content: { application/json: { schema: { $ref: "#/components/schemas/ModerationNote" } } }
+      responses:
+        "200": { $ref: "#/components/responses/ModeratedEvent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/events/{id}/flag:
+    post:
+      tags: [Events]
+      summary: Flag an event for review
+      description: "Role: admin. Sets status flagged and stores the required note as flagReason."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ModerationNote" } } }
+      responses:
+        "200": { $ref: "#/components/responses/ModeratedEvent" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /promo/discounts:
+    get:
+      tags: [Events]
+      summary: List all discount codes
+      description: "Role: admin."
+      responses:
+        "200": { description: Codes, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/DiscountCode" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Events]
+      summary: Create a platform discount code
+      description: "Role: admin."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, discount]
+              properties:
+                code: { type: string }
+                discount: { type: number, description: Percent }
+                maxUses: { type: integer, default: 100 }
+                expiresAt: { type: string, format: date-time }
+      responses:
+        "200": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/DiscountCode" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /promo/discounts/{id}:
+    delete:
+      tags: [Events]
+      summary: Delete a discount code
+      description: "Role: admin."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /promo/discounts/validate:
+    post:
+      tags: [Events]
+      summary: Check a discount code
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } }
+      responses:
+        "200":
+          description: Valid
+          content: { application/json: { schema: { type: object, properties: { valid: { type: boolean }, discount: { type: number }, code: { type: string } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /promo/discounts/use:
+    post:
+      tags: [Events]
+      summary: Count one use of a discount code
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } }
+      responses:
+        "200": { description: Counted, content: { application/json: { schema: { type: object, properties: { success: { type: boolean } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ---------------------------------------------------------------- Events: wishlist and following
+  /wishlist:
+    get:
+      tags: [Events]
+      summary: My saved events (newest first)
+      responses:
+        "200": { description: Events, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Event" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /wishlist/{eventId}:
+    parameters:
+      - { name: eventId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Events]
+      summary: Save an event
+      responses:
+        "200": { $ref: "#/components/responses/WishlistItem" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    delete:
+      tags: [Events]
+      summary: Remove a saved event
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /user/wishlist:
+    get:
+      tags: [Events]
+      summary: My saved events (same as /wishlist)
+      responses:
+        "200": { description: Events, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Event" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /user/wishlist/{eventId}:
+    parameters:
+      - { name: eventId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Events]
+      summary: Save an event (same as /wishlist/{eventId})
+      responses:
+        "200": { $ref: "#/components/responses/WishlistItem" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    delete:
+      tags: [Events]
+      summary: Remove a saved event (same as /wishlist/{eventId})
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /attendee/saved:
+    get:
+      tags: [Events]
+      summary: Saved events for the attendee Saved tab
+      description: "Role: attendee, organizer or admin."
+      responses:
+        "200": { description: Events, content: { application/json: { schema: { type: object, properties: { events: { type: array, items: { $ref: "#/components/schemas/EventCard" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /attendee/saved/{eventId}:
+    delete:
+      tags: [Events]
+      summary: Remove a saved event
+      description: "Role: attendee, organizer or admin."
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /attendee/following:
+    get:
+      tags: [Events]
+      summary: Organizers I follow, with their next events
+      description: "Role: attendee, organizer or admin. Up to 3 upcoming approved events per organizer."
+      responses:
+        "200":
+          description: Followed organizers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  organizers:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        city: { type: string, nullable: true }
+                        bio: { type: string, nullable: true }
+                        avatarUrl: { type: string, nullable: true }
+                        verified: { type: boolean }
+                        followedAt: { type: string, format: date-time }
+                        upcoming: { type: array, items: { $ref: "#/components/schemas/EventCard" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /attendee/following/{organizerId}:
+    delete:
+      tags: [Events]
+      summary: Unfollow an organizer
+      description: "Role: attendee, organizer or admin."
+      parameters:
+        - { name: organizerId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # ---------------------------------------------------------------- Events: plain CRUD
+  /events:
+    get:
+      tags: [Events, Public]
+      security: []
+      summary: Search and list all events (no status filter)
+      description: Plain event list. The category filter matches title or description text, not the category column.
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: location, in: query, schema: { type: string } }
+        - { name: date, in: query, schema: { type: string, format: date } }
+        - { name: minPrice, in: query, schema: { type: number } }
+        - { name: maxPrice, in: query, schema: { type: number } }
+        - { name: sort, in: query, description: "Default is by date ascending", schema: { type: string, enum: [cheapest, expensive, newest, popular] } }
+      responses:
+        "200": { description: Events, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/EventWithCount" } } } } }
+    post:
+      tags: [Events]
+      summary: Create an event (admin)
+      description: "Role: admin."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, description, date, location, price]
+              properties:
+                title: { type: string }
+                description: { type: string }
+                date: { type: string, format: date-time }
+                location: { type: string }
+                price: { type: number }
+      responses:
+        "200": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Event" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /events/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Events, Public]
+      security: []
+      summary: Get one event
+      responses:
+        "200": { description: Event, content: { application/json: { schema: { $ref: "#/components/schemas/EventWithCount" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Events]
+      summary: Update an event (admin)
+      description: "Role: admin. The body is written to the event as sent, date and price are converted."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/EventInput" } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Event" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    delete:
+      tags: [Events]
+      summary: Delete an event (admin)
+      description: "Role: admin."
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # ---------------------------------------------------------------- Ticketing
+  /events/{id}/register:
+    post:
+      tags: [Ticketing]
+      summary: Start an order
+      description: >-
+        Reserves the seats atomically, creates a pending registration and transaction and returns the Chapa checkout URL.
+        Free orders (total 0) are confirmed immediately and checkoutUrl is null. Any logged-in role may order.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tierId: { type: string, description: "Defaults to the cheapest active tier" }
+                quantity: { type: integer, minimum: 1, maximum: 10, default: 1 }
+                attendeeName: { type: string }
+                attendeeEmail: { type: string }
+                promoCode: { type: string }
+                gateway: { type: string, description: "Preference label only, the gateway is always Chapa" }
+      responses:
+        "200":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registration: { $ref: "#/components/schemas/Registration" }
+                  transaction: { $ref: "#/components/schemas/Transaction" }
+                  quote: { $ref: "#/components/schemas/Quote" }
+                  checkoutUrl: { type: string, nullable: true }
+                  free: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Not enough tickets left in the tier, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: Chapa rejected the request (the order is rolled back), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: Payments are not configured (CHAPA_SECRET_KEY missing), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /events/my-registrations:
+    get:
+      tags: [Ticketing]
+      summary: Paid tickets of the current user (confirmed, checked-in and refunded)
+      responses:
+        "200": { description: Registrations, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/RegistrationWithRelations" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /events/ticket/{ticketCode}:
+    get:
+      tags: [Ticketing]
+      summary: One ticket by code
+      description: Visible to its owner, to admins and to the organizer of the event.
+      parameters:
+        - { name: ticketCode, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Ticket, content: { application/json: { schema: { $ref: "#/components/schemas/Ticket" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /public/quote:
+    get:
+      tags: [Ticketing, Public]
+      security: []
+      summary: Price preview for a tier using the platform fee setting
+      parameters:
+        - { name: tierId, in: query, required: true, schema: { type: string } }
+        - { name: quantity, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Quote
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Quote" }
+                  - { type: object, properties: { feePercent: { type: number } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /public/promo/validate:
+    get:
+      tags: [Ticketing, Public]
+      security: []
+      summary: Price preview with a promo code applied
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string } }
+        - { name: eventId, in: query, required: true, schema: { type: string } }
+        - { name: tierId, in: query, required: true, schema: { type: string } }
+        - { name: quantity, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Valid code
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Quote" }
+                  - { type: object, properties: { valid: { type: boolean }, code: { type: string } } }
+        "400":
+          description: Missing parameters (error only) or an unusable code (valid false and error)
+          content: { application/json: { schema: { type: object, properties: { valid: { type: boolean }, error: { type: string } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /attendee/dashboard:
+    get:
+      tags: [Ticketing]
+      summary: Attendee overview
+      description: "Role: attendee, organizer or admin."
+      responses:
+        "200":
+          description: Stats and the two latest tickets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name: { type: string }
+                  stats:
+                    type: object
+                    properties:
+                      totalTickets: { type: integer }
+                      activePasses: { type: integer }
+                      allActive: { type: boolean }
+                      upcomingCount: { type: integer }
+                      nextEventDate: { type: string, format: date-time, nullable: true }
+                      savedCount: { type: integer }
+                      sellingFastCount: { type: integer }
+                  recent: { type: array, items: { $ref: "#/components/schemas/TicketSummary" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /attendee/tickets:
+    get:
+      tags: [Ticketing]
+      summary: My paid tickets
+      description: "Role: attendee, organizer or admin."
+      responses:
+        "200":
+          description: Tickets and counts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tickets: { type: array, items: { $ref: "#/components/schemas/TicketSummary" } }
+                  counts:
+                    type: object
+                    properties: { orders: { type: integer }, passes: { type: integer }, all: { type: integer }, active: { type: integer }, past: { type: integer } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /attendee/upcoming:
+    get:
+      tags: [Ticketing]
+      summary: Upcoming events I hold active tickets for, soonest first
+      description: "Role: attendee, organizer or admin."
+      responses:
+        "200":
+          description: One entry per event
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        event: { $ref: "#/components/schemas/EventCard" }
+                        ticketCode: { type: string }
+                        quantity: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /attendee/history:
+    get:
+      tags: [Ticketing]
+      summary: Booking history including pending and failed orders
+      description: "Role: attendee, organizer or admin. Unpaid orders still inside the 30 minute window carry a checkoutUrl so the buyer can resume."
+      parameters:
+        - { name: q, in: query, description: "Matches booking ref, event title or payment reference", schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [all, paid, pending, failed, cancelled, refunded], default: all } }
+      responses:
+        "200":
+          description: Bookings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bookings:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        bookingRef: { type: string }
+                        ticketCode: { type: string }
+                        eventId: { type: string }
+                        eventTitle: { type: string }
+                        eventDate: { type: string, format: date-time }
+                        createdAt: { type: string, format: date-time }
+                        quantity: { type: integer }
+                        tier: { type: string }
+                        amount: { type: number }
+                        fee: { type: number }
+                        status: { type: string, enum: [paid, pending, failed, cancelled, refunded] }
+                        reference: { type: string, nullable: true }
+                        gateway: { type: string }
+                        orderStatus: { type: string }
+                        checkoutUrl: { type: string, nullable: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # ---------------------------------------------------------------- Payments
+  /payments/status:
+    get:
+      tags: [Payments, Public]
+      security: []
+      summary: Is the payment gateway configured? (no secrets)
+      responses:
+        "200":
+          description: Status
+          content: { application/json: { schema: { type: object, properties: { chapaConfigured: { type: boolean }, provider: { type: string }, currency: { type: string, example: ETB } } } } }
+  /payments/verify/{reference}:
+    get:
+      tags: [Payments]
+      summary: Verify a payment with the gateway and settle or fail the order
+      description: Buyer or admin only. Asks Chapa for the real status of the TXN reference. Idempotent. Used by the checkout return page.
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string, example: TXN-994021 } }
+      responses:
+        "200":
+          description: Current state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state: { type: string, enum: [success, failed, pending] }
+                  reference: { type: string }
+                  transactionStatus: { type: string }
+                  registrationStatus: { type: string, nullable: true }
+                  ticketCode: { type: string, nullable: true }
+                  eventId: { type: string }
+                  amount: { type: number }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { description: The gateway could not be reached, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: Payments are not configured, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /payments/chapa/webhook:
+    post:
+      tags: [Payments]
+      security: []
+      summary: Chapa webhook (callback URL)
+      description: >-
+        Mounted before the JSON parser so the signature is computed over the raw body. Requires an
+        x-chapa-signature or Chapa-Signature header (HMAC-SHA256). The outcome in the payload is never trusted: the payment
+        is re-verified with Chapa, so replays are harmless. Answers 500 when processing fails so that Chapa retries.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: "The order reference is read from merchant_reference, data.merchant_reference, tx_ref, trx_ref or reference."
+              additionalProperties: true
+      responses:
+        "200": { description: Received, content: { application/json: { schema: { type: object, properties: { received: { type: boolean } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { description: Invalid signature, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /admin/transactions/{id}/verify:
+    post:
+      tags: [Payments]
+      summary: Re-check one pending transaction with the gateway
+      description: "Role: admin. Only pending transactions can be verified."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Result
+          content: { application/json: { schema: { type: object, properties: { id: { type: string }, reference: { type: string }, status: { type: string }, chapaState: { type: string, enum: [success, failed, pending] } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { description: The gateway could not be reached, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: Payments are not configured, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  # ---------------------------------------------------------------- Notifications
+  /attendee/notifications:
+    get:
+      tags: [Notifications]
+      summary: My notifications (latest 200) with counts
+      description: "Role: attendee, organizer or admin."
+      parameters:
+        - { name: group, in: query, schema: { type: string, enum: [all, tickets, events, organizer], default: all } }
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notifications: { type: array, items: { $ref: "#/components/schemas/Notification" } }
+                  counts:
+                    type: object
+                    properties: { all: { type: integer }, unread: { type: integer }, tickets: { type: integer }, events: { type: integer }, organizer: { type: integer } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /attendee/notifications/read:
+    put:
+      tags: [Notifications]
+      summary: Mark one notification, or all of mine, as read
+      description: "Role: attendee, organizer or admin."
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { id: { type: string, description: "Omit to mark every unread notification" } } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { type: object, properties: { updated: { type: integer } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /attendee/notifications/{id}:
+    delete:
+      tags: [Notifications]
+      summary: Delete one of my notifications
+      description: "Role: attendee, organizer or admin."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /promo/notifications:
+    get:
+      tags: [Notifications]
+      summary: Latest 20 in-app notifications of the current user (bell menu)
+      responses:
+        "200": { description: Notifications, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Notification" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /promo/notifications/read:
+    put:
+      tags: [Notifications]
+      summary: Mark all my notifications as read
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /promo/notifications/broadcast:
+    post:
+      tags: [Notifications]
+      summary: Broadcast an in-app notification to legacy "user" accounts
+      description: "Role: admin. Targets accounts whose stored role is the legacy value user, so new attendee accounts are not reached. Prefer /admin/notifications/broadcast."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [title, message], properties: { title: { type: string }, message: { type: string }, type: { type: string, default: promo } } } } }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /promo/email/promo:
+    post:
+      tags: [Notifications]
+      summary: E-mail an event promotion to legacy "user" accounts
+      description: "Role: admin. Same audience limitation as /promo/notifications/broadcast."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [eventId], properties: { eventId: { type: string }, discountCode: { type: string } } } } }
+      responses:
+        "200":
+          description: Delivery summary
+          content: { application/json: { schema: { type: object, properties: { message: { type: string }, sent: { type: integer }, failed: { type: integer }, firstError: { type: string } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/notifications:
+    get:
+      tags: [Notifications]
+      summary: Admin notification centre
+      description: "Role: admin."
+      responses:
+        "200":
+          description: Template status, my inbox and the latest 20 broadcasts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  templates:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        category: { type: string }
+                        channels: { type: array, items: { type: string } }
+                        status: { type: string }
+                        tone: { type: string, enum: [ok, warn, neutral] }
+                        lastDispatched: { type: string, format: date-time, nullable: true }
+                  inbox: { type: array, items: { $ref: "#/components/schemas/Notification" } }
+                  broadcasts: { type: array, items: { $ref: "#/components/schemas/BroadcastEntry" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/notifications/broadcast:
+    post:
+      tags: [Notifications]
+      summary: Broadcast to active users in-app, and optionally by e-mail and SMS
+      description: "Role: admin. Always creates in-app notifications. Sent in batches of five per channel."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, message]
+              properties:
+                title: { type: string }
+                message: { type: string }
+                audience: { type: string, enum: [all, attendees, organizers], default: all }
+                channels: { type: array, items: { type: string, enum: [email, sms] } }
+      responses:
+        "200": { description: Broadcast log entry, content: { application/json: { schema: { $ref: "#/components/schemas/BroadcastEntry" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # ---------------------------------------------------------------- Scanner
+  /organizer/scan:
+    post:
+      tags: [Scanner]
+      summary: Gate scan
+      description: >-
+        Role: organizer (own events) or admin. Accepts a ticket code or the ticket URL from a QR code. Returns 200 for
+        valid, duplicate and invalid scans, the outcome is in the result field. One ticket code admits its whole party on the first scan.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [ticketCode], properties: { ticketCode: { type: string }, eventId: { type: string, description: "Reject tickets for other events" } } } } }
+      responses:
+        "200": { description: Scan result, content: { application/json: { schema: { $ref: "#/components/schemas/ScanResult" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /organizer/scans:
+    get:
+      tags: [Scanner]
+      summary: Recent scans
+      description: "Role: organizer or admin. Valid scans come from the database, duplicates from an in-memory log that is lost on restart. Invalid scans are not listed."
+      parameters:
+        - { name: eventId, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 15 } }
+      responses:
+        "200":
+          description: Scans, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  scans:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        result: { type: string, enum: [valid, duplicate] }
+                        ticketCode: { type: string }
+                        attendeeName: { type: string }
+                        tierName: { type: string }
+                        at: { type: string, format: date-time }
+                        note: { type: string, nullable: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizer/scan-stats:
+    get:
+      tags: [Scanner]
+      summary: Admitted versus registered for one event
+      description: "Role: organizer (own events) or admin."
+      parameters:
+        - { name: eventId, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  event: { type: object, properties: { id: { type: string }, title: { type: string }, gate: { type: string } } }
+                  checkedIn: { type: integer }
+                  registered: { type: integer }
+                  capacity: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizer/registrations/{id}/check-in:
+    patch:
+      tags: [Scanner]
+      summary: Manually check an attendee in, or undo it
+      description: "Role: organizer (own events) or admin."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { checkedIn: { type: boolean, default: true } } } } }
+      responses:
+        "200":
+          description: Updated
+          content: { application/json: { schema: { type: object, properties: { id: { type: string }, status: { type: string }, checkedInAt: { type: string, format: date-time, nullable: true } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/checkin:
+    post:
+      tags: [Scanner]
+      summary: Check a ticket in by code (older admin endpoint)
+      description: "Role: admin."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [ticketCode], properties: { ticketCode: { type: string } } } } }
+      responses:
+        "200":
+          description: Checked in
+          content: { application/json: { schema: { type: object, properties: { success: { type: boolean }, registration: { $ref: "#/components/schemas/Registration" } } } } }
+        "400": { description: "Missing code, already checked in, or the ticket is not confirmed", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------------------------------------------------------- Reports
+  /organizer/dashboard:
+    get:
+      tags: [Reports]
+      summary: Organizer overview
+      description: "Role: organizer or admin (admins see every event). Counts only paid orders."
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalEvents: { type: integer }
+                  activeEvents: { type: integer }
+                  ticketsSold: { type: integer }
+                  ticketsGrowthPct: { type: number, nullable: true, description: "30 days versus the 30 before" }
+                  totalRevenue: { type: number }
+                  attendanceRate: { type: number }
+                  last7:
+                    type: array
+                    items: { type: object, properties: { day: { type: string }, date: { type: string }, revenue: { type: number } } }
+                  last7Total: { type: number }
+                  recent:
+                    type: array
+                    items: { type: object, properties: { id: { type: string }, name: { type: string }, quantity: { type: integer }, ticketType: { type: string }, amount: { type: number }, createdAt: { type: string, format: date-time } } }
+                  performance:
+                    type: array
+                    items: { type: object, properties: { id: { type: string }, title: { type: string }, date: { type: string, format: date-time }, sold: { type: integer }, capacity: { type: integer }, revenue: { type: number }, status: { type: string } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /organizer/attendees:
+    get:
+      tags: [Reports]
+      summary: Attendance report for one event
+      description: "Role: organizer (own events) or admin."
+      parameters:
+        - { name: eventId, in: query, required: true, schema: { type: string } }
+        - { name: q, in: query, description: "Name, e-mail or ticket code", schema: { type: string } }
+        - { name: tier, in: query, description: Tier name, schema: { type: string } }
+        - { name: status, in: query, description: "checked-in, or pending for not yet checked in", schema: { type: string, enum: [checked-in, pending] } }
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  event: { type: object, properties: { id: { type: string }, title: { type: string }, gate: { type: string }, capacity: { type: integer } } }
+                  stats: { type: object, properties: { total: { type: integer }, checkedIn: { type: integer }, pending: { type: integer }, arrivalRate: { type: number } } }
+                  tiers: { type: array, items: { type: string } }
+                  attendees:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        ticketCode: { type: string }
+                        name: { type: string }
+                        email: { type: string }
+                        ticketType: { type: string }
+                        quantity: { type: integer }
+                        paid: { type: number }
+                        status: { type: string }
+                        checkedInAt: { type: string, format: date-time, nullable: true }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /organizer/sales:
+    get:
+      tags: [Reports]
+      summary: Sales report (gross, platform fees, net)
+      description: "Role: organizer or admin. By event, tier and day, with an optional date range."
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: eventId, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  feePercent: { type: number }
+                  gross: { type: number }
+                  fees: { type: number }
+                  net: { type: number }
+                  tickets: { type: integer }
+                  growthPct: { type: number, nullable: true }
+                  byEvent:
+                    type: array
+                    items: { type: object, properties: { eventId: { type: string }, title: { type: string }, tickets: { type: integer }, gross: { type: number }, fee: { type: number }, net: { type: number } } }
+                  byTier:
+                    type: array
+                    items: { type: object, properties: { tier: { type: string }, tickets: { type: integer }, gross: { type: number } } }
+                  byDay:
+                    type: array
+                    items: { type: object, properties: { date: { type: string }, revenue: { type: number } } }
+                  orders:
+                    type: array
+                    description: Latest 50 paid orders
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        orderId: { type: string }
+                        buyer: { type: string }
+                        event: { type: string }
+                        ticketType: { type: string }
+                        quantity: { type: integer }
+                        method: { type: string }
+                        net: { type: number }
+                        gross: { type: number }
+                        status: { type: string }
+                        createdAt: { type: string, format: date-time }
+                  payout:
+                    type: object
+                    properties: { method: { type: string, nullable: true }, phone: { type: string, nullable: true }, kycStatus: { type: string } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /organizer/payout-request:
+    post:
+      tags: [Reports]
+      summary: Request an instant payout
+      description: "Role: organizer or admin. Needs a payout method and verified KYC. Notifies the organizer and every admin."
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { amount: { type: number } } } } }
+      responses:
+        "200": { description: Requested, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean }, message: { type: string } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/overview:
+    get:
+      tags: [Reports]
+      summary: Platform KPIs
+      description: "Role: admin."
+      responses:
+        "200":
+          description: Overview
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  gmv: { type: number }
+                  platformFees: { type: number }
+                  growthPct: { type: number, nullable: true }
+                  verifiedOrganizers: { type: integer }
+                  pendingKyc: { type: integer }
+                  activeAttendees: { type: integer }
+                  pendingApprovals: { type: integer }
+                  ticketsSold: { type: integer }
+                  totalEvents: { type: integer }
+                  checkInRate: { type: number }
+                  moderation: { type: array, items: { $ref: "#/components/schemas/AdminEventRow" } }
+                  recentTransactions:
+                    type: array
+                    items: { type: object, properties: { id: { type: string }, reference: { type: string }, user: { type: string }, event: { type: string }, gateway: { type: string }, amount: { type: number }, status: { type: string }, createdAt: { type: string, format: date-time } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/stats:
+    get:
+      tags: [Reports]
+      summary: Totals for events, tickets, attendees and revenue
+      description: "Role: admin."
+      responses:
+        "200":
+          description: Stats
+          content: { application/json: { schema: { type: object, properties: { totalEvents: { type: integer }, totalRegistrations: { type: integer }, totalUsers: { type: integer }, totalRevenue: { type: number } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/revenue:
+    get:
+      tags: [Reports]
+      summary: Sales per event (older report)
+      description: "Role: admin."
+      responses:
+        "200":
+          description: One row per event
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    title: { type: string }
+                    date: { type: string, format: date-time }
+                    location: { type: string }
+                    price: { type: number }
+                    revenue: { type: number }
+                    tickets: { type: integer }
+                    registrations: { type: integer }
+                    byType: { type: object, additionalProperties: { type: integer }, description: "Tickets per tier name" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/events/{id}/attendees:
+    get:
+      tags: [Reports]
+      summary: Paid registrations of an event
+      description: "Role: admin."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Registrations with the buyer
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - { $ref: "#/components/schemas/Registration" }
+                    - { type: object, properties: { user: { type: object, properties: { id: { type: string }, name: { type: string }, email: { type: string } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/transactions:
+    get:
+      tags: [Reports]
+      summary: Settlement ledger (latest 200)
+      description: "Role: admin."
+      parameters:
+        - { name: gateway, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [pending, settled, failed, refunded] } }
+        - { name: q, in: query, description: "Reference, buyer name or event title", schema: { type: string } }
+      responses:
+        "200": { description: Transactions, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TransactionRow" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/reports:
+    get:
+      tags: [Reports]
+      summary: Revenue report of settled transactions
+      description: "Role: admin. The report data is returned as JSON, the client turns it into PDF or Excel."
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: groupBy, in: query, schema: { type: string, enum: [day, category, organizer], default: day } }
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  kpis:
+                    type: object
+                    properties: { gmv: { type: number }, fees: { type: number }, feePercent: { type: number }, growthPct: { type: number, nullable: true }, qrVerification: { type: number } }
+                  groupBy: { type: string }
+                  series: { type: array, items: { $ref: "#/components/schemas/LabelledRevenue" } }
+                  byCategory: { type: array, items: { $ref: "#/components/schemas/LabelledRevenue" } }
+                  byOrganizer: { type: array, items: { $ref: "#/components/schemas/LabelledRevenue" } }
+                  byDay: { type: array, items: { $ref: "#/components/schemas/LabelledRevenue" } }
+                  byGateway: { type: array, items: { $ref: "#/components/schemas/LabelledRevenue" } }
+                  topEvents: { type: array, items: { $ref: "#/components/schemas/ReportEvent" } }
+                  events: { type: array, items: { $ref: "#/components/schemas/ReportEvent" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /public/stats:
+    get:
+      tags: [Reports, Public]
+      security: []
+      summary: Numbers for the public landing page
+      responses:
+        "200":
+          description: Stats
+          content: { application/json: { schema: { type: object, properties: { ticketsSold: { type: integer }, grossRevenue: { type: number }, verifiedOrganizers: { type: integer }, attendees: { type: integer } } } } }
+
+  # ---------------------------------------------------------------- Admin
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: Users with spend and organizer totals (latest 200)
+      description: "Role: admin."
+      parameters:
+        - { name: role, in: query, schema: { type: string, enum: [attendee, organizer, admin] } }
+        - { name: status, in: query, schema: { type: string, enum: [active, suspended] } }
+        - { name: q, in: query, description: "Name, e-mail or phone", schema: { type: string } }
+      responses:
+        "200":
+          description: KPIs and users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  kpis:
+                    type: object
+                    properties: { total: { type: integer }, verifiedAttendees: { type: integer }, verifiedPct: { type: number }, suspended: { type: integer }, newThisWeek: { type: integer }, active: { type: integer } }
+                  users:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        email: { type: string }
+                        phone: { type: string, nullable: true }
+                        role: { $ref: "#/components/schemas/Role" }
+                        status: { type: string }
+                        orgName: { type: string, nullable: true }
+                        kycStatus: { type: string }
+                        createdAt: { type: string, format: date-time }
+                        emailVerified: { type: boolean }
+                        orders: { type: integer }
+                        spend: { type: number }
+                        events: { type: integer }
+                        gmv: { type: number }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/users/{id}:
+    patch:
+      tags: [Admin]
+      summary: Suspend or reactivate a user, or switch attendee and organizer
+      description: "Role: admin. Cannot change your own account, change an admin role, or suspend the last active admin."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [active, suspended] }
+                role: { type: string, enum: [attendee, organizer] }
+      responses:
+        "200":
+          description: Updated
+          content: { application/json: { schema: { type: object, properties: { id: { type: string }, name: { type: string }, email: { type: string }, role: { type: string }, status: { type: string } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/organizers:
+    get:
+      tags: [Admin]
+      summary: Organizers with KYC status and sales totals (latest 200)
+      description: "Role: admin."
+      parameters:
+        - { name: kyc, in: query, description: "pending means not yet verified", schema: { type: string, enum: [verified, pending] } }
+      responses:
+        "200":
+          description: KPIs and organizers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  kpis:
+                    type: object
+                    properties: { verified: { type: integer }, pending: { type: integer }, totalPayouts: { type: number }, feePercent: { type: number } }
+                  organizers:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        email: { type: string }
+                        orgName: { type: string, nullable: true }
+                        orgTin: { type: string, nullable: true }
+                        orgCity: { type: string, nullable: true }
+                        payoutMethod: { type: string, nullable: true }
+                        kycStatus: { type: string }
+                        displayName: { type: string }
+                        events: { type: integer }
+                        gmv: { type: number }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/organizers/{id}/verify-kyc:
+    post:
+      tags: [Admin]
+      summary: Verify an organizer's KYC
+      description: "Role: admin. Notifies the organizer by in-app message and e-mail."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Verified, content: { application/json: { schema: { type: object, properties: { id: { type: string }, kycStatus: { type: string } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/settings:
+    get:
+      tags: [Admin]
+      summary: Platform settings
+      description: "Role: admin."
+      responses:
+        "200": { description: Settings, content: { application/json: { schema: { $ref: "#/components/schemas/PlatformSettings" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [Admin]
+      summary: Save platform fee, event approval requirement and 2FA policy
+      description: "Role: admin. Only the fields sent are changed."
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                platformFeePercent: { type: number, minimum: 0, maximum: 100 }
+                requireEventApproval: { type: boolean }
+                enforce2fa: { type: boolean }
+      responses:
+        "200": { description: Saved settings, content: { application/json: { schema: { $ref: "#/components/schemas/PlatformSettings" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /public/contact:
+    post:
+      tags: [Admin, Public]
+      security: []
+      summary: Send a support message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, message]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                topic: { type: string, default: General }
+                message: { type: string }
+      responses:
+        "200":
+          description: Saved
+          content: { application/json: { schema: { type: object, properties: { message: { type: string }, id: { type: string }, emailed: { type: boolean } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /health:
+    get:
+      tags: [Public]
+      security: []
+      summary: Service diagnostics without secrets
+      description: Reports database, e-mail, SMS and payment configuration. ok is false when the database query fails.
+      responses:
+        "200":
+          description: Diagnostics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  db: { type: boolean }
+                  email: { type: object, properties: { configured: { type: boolean }, provider: { type: string } } }
+                  sms: { type: object, properties: { configured: { type: boolean }, provider: { type: string } } }
+                  payments: { type: object, properties: { chapaConfigured: { type: boolean } } }

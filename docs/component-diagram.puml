@@ -1,0 +1,94 @@
+@startuml MELA component diagram
+' UML component diagram, ball-and-socket notation (provided interface = ball, required interface = socket).
+' Render: docker run --rm -i plantuml/plantuml:1.2025.2 -tpng -pipe < component-diagram.puml > component-diagram.png
+' The provided/required lists come from the header comment at the top of each server/src/components/*/index.ts.
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam nodesep 30
+skinparam ranksep 90
+skinparam dpi 110
+top to bottom direction
+
+component "Web client\n(React, container: web)" as web
+
+package "API container (Express)" {
+  component "app.ts\n(composition root)" as app
+  component "Auth and roles" as auth
+  component "Events" as events
+  component "Ticketing" as ticketing
+  component "Payment adapter" as payments
+  component "Gate scanner" as scanner
+  component "Reports" as reports
+  component "Admin" as admin
+}
+
+package "Notifications container" {
+  component "Notifications\n(in-app, e-mail, SMS)" as notif
+}
+
+database "PostgreSQL" as db
+cloud "Chapa (test mode)" as chapa
+cloud "Gmail SMTP" as smtp
+cloud "AfroMessage SMS" as sms
+
+interface "IRestApi\n(OpenAPI)" as irest
+interface "INotifier\n(HTTP /internal)" as inot
+
+' ---- provided interfaces (balls) ----
+app -() irest
+auth -() IAuth
+events -() IEvents
+ticketing -() ITicketing
+ticketing -() IOrderCallbacks
+payments -() IPayments
+reports -() IReports
+scanner -() IScanner
+admin -() IAdmin
+notif -() inot
+
+' ---- required interfaces (sockets) ----
+web --( irest
+
+app --( IAuth
+app --( IEvents
+app --( ITicketing
+app --( IPayments
+app --( IReports
+app --( IScanner
+app --( IAdmin
+
+auth --( inot
+events --( IAuth
+events --( inot
+ticketing --( IEvents
+ticketing --( IPayments
+ticketing --( inot
+payments --( IOrderCallbacks
+scanner --( ITicketing
+scanner --( IEvents
+reports --( ITicketing
+reports --( IEvents
+admin --( IReports
+admin --( ITicketing
+admin --( inot
+
+' ---- external services and storage ----
+payments ..> chapa : HTTPS
+notif ..> smtp : nodemailer
+notif ..> sms : HTTPS
+ticketing ..> db : Prisma
+notif ..> db : Prisma
+
+note right of payments
+  Chapa sits behind the PaymentGateway
+  interface (initialize, verify), so another
+  provider can replace it.
+end note
+
+note right of app
+  app.ts mounts every component's router and plugs
+  ticketing's OrderCallbacks into payments and an
+  order counter into events (avoids circular imports).
+  All components also use IAuth for route guards.
+end note
+@enduml
