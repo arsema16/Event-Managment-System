@@ -8,15 +8,25 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: API_PUBLIC_URL
+        sync: false
+      - key: CHAPA_SECRET_KEY
+        sync: false
+      - key: CHAPA_WEBHOOK_SECRET
+        sync: false
       - key: EMAIL_USER
         sync: false
       - key: EMAIL_PASS
         sync: false
-      - key: AT_API_KEY
+      - key: AFROMESSAGE_TOKEN
         sync: false
-      - key: AT_USERNAME
+      - key: AFROMESSAGE_IDENTIFIER
         sync: false
-      - key: AT_SENDER_ID
-        sync: false
-      - key: JWT_SECRET
+      - key: AFROMESSAGE_SENDER
         sync: false

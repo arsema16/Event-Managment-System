@@ -1,0 +1,75 @@
+# Runs the whole system: docker compose up --build
+# Secrets are read from a root .env file (copy .env.example). Without them the app still starts,
+# but Chapa, e-mail and SMS report "not configured" on /api/health.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mela
+      POSTGRES_PASSWORD: mela
+      POSTGRES_DB: mela
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mela"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./server
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://mela:mela@db:5432/mela
+      JWT_SECRET: ${JWT_SECRET:-change-me}
+      FRONTEND_URL: http://localhost:3000
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:5000}
+      CHAPA_SECRET_KEY: ${CHAPA_SECRET_KEY:-}
+      CHAPA_WEBHOOK_SECRET: ${CHAPA_WEBHOOK_SECRET:-}
+      NOTIFICATIONS_URL: http://notifications:4000
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-change-me-internal}
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5000/api/health > /dev/null"]
+      interval: 5s
+      retries: 20
+      start_period: 10s
+
+  # E-mail and SMS credentials live only here. It waits for the api so migrations are already applied.
+  notifications:
+    build:
+      context: ./server
+      dockerfile: Dockerfile.notifications
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://mela:mela@db:5432/mela
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-change-me-internal}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      EMAIL_USER: ${EMAIL_USER:-}
+      EMAIL_PASS: ${EMAIL_PASS:-}
+      AFROMESSAGE_TOKEN: ${AFROMESSAGE_TOKEN:-}
+      AFROMESSAGE_IDENTIFIER: ${AFROMESSAGE_IDENTIFIER:-}
+      AFROMESSAGE_SENDER: ${AFROMESSAGE_SENDER:-}
+      AT_API_KEY: ${AT_API_KEY:-}
+      AT_USERNAME: ${AT_USERNAME:-sandbox}
+      AT_SENDER_ID: ${AT_SENDER_ID:-}
+
+  web:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: http://localhost:5000/api
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
+
+volumes:
+  dbdata:
