@@ -2,12 +2,16 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Compass, Megaphone } from "lucide-react";
 import { Button, PageHeader } from "../ui";
+import { useAuth } from "../../lib/authContext";
 
 /** Top-right action buttons shown on the attendee screens. */
 export function AttendeeHeader({ title, subtitle, cta }: { title: string; subtitle: string; cta?: { to: string; label: string } }) {
+  const { user } = useAuth();
   return (
     <PageHeader title={title} subtitle={subtitle} actions={<>
-      <Link to="/organizer/events/new"><Button variant="ghost" className="!py-3"><Megaphone size={18} />Organizer View</Button></Link>
+      {user?.role === "organizer" && (
+        <Link to="/organizer"><Button variant="ghost" className="!py-3"><Megaphone size={18} />Organizer View</Button></Link>
+      )}
       <Link to={cta?.to ?? "/events"}><Button><Compass size={18} />{cta?.label ?? "Explore Events"}</Button></Link>
     </>} />
   );
