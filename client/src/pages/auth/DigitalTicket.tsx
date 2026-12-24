@@ -54,10 +54,10 @@ export default function DigitalTicket() {
   return (
     <div className="min-h-screen bg-surface-alt">
       <header className="border-b border-line bg-white">
-        <div className="mx-auto grid h-[64px] max-w-[832px] grid-cols-3 items-center px-4">
-          <Link to={back} className="inline-flex items-center gap-2 text-[15px] text-ink-soft hover:text-ink"><ArrowLeft size={16} />Back to My Tickets</Link>
+        <div className="mx-auto grid h-auto min-h-[64px] max-w-[832px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2 sm:h-[64px] sm:py-0">
+          <Link to={back} className="inline-flex items-center gap-1.5 text-[13px] text-ink-soft hover:text-ink sm:gap-2 sm:text-[15px]"><ArrowLeft size={16} /><span className="hidden sm:inline">Back to My Tickets</span><span className="sm:hidden">Back</span></Link>
           <div className="flex justify-center"><Logo suffix="Pass" /></div>
-          <div className="flex justify-end">{t && <span className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${t.status === "cancelled" || t.status === "refunded" ? "bg-bad-soft text-bad" : "bg-ok-soft text-ok"}`}>{statusLabel(t.status)}</span>}</div>
+          <div className="flex justify-end">{t && <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold sm:px-3.5 sm:py-1.5 sm:text-[13px] ${t.status === "cancelled" || t.status === "refunded" ? "bg-bad-soft text-bad" : "bg-ok-soft text-ok"}`}>{statusLabel(t.status)}</span>}</div>
         </div>
       </header>
       <main className="mx-auto max-w-[672px] px-4 pb-16 pt-6">
@@ -65,40 +65,40 @@ export default function DigitalTicket() {
         {error && <ErrorBox msg={error} onRetry={reload} />}
         {t && (
           <article className="overflow-hidden rounded-[28px] border border-line bg-white shadow-pop">
-            <div className="relative flex h-[192px] items-end bg-navy p-6">
+            <div className="relative flex h-[160px] items-end bg-navy p-4 sm:h-[192px] sm:p-6">
               <img src={coverFor(t.event.id, t.event.imageUrl)} alt="" className="absolute inset-0 h-full w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0b0d14] via-[#0b0d14]/60 to-[#0b0d14]/30" />
               <div className="relative">
-                <span className="inline-block rounded-full bg-[#eef0ff] px-3 py-1 text-[13px] font-semibold text-[#2b1fa8]">{t.ticketType}{t.quantity > 1 ? ` × ${t.quantity}` : ""}</span>
-                <h1 className="mt-2 font-display text-[24px] font-bold leading-tight text-white">{t.event.title}</h1>
+                <span className="inline-block rounded-full bg-[#eef0ff] px-3 py-1 text-[12px] font-semibold text-[#2b1fa8] sm:text-[13px]">{t.ticketType}{t.quantity > 1 ? ` × ${t.quantity}` : ""}</span>
+                <h1 className="mt-2 font-display text-[20px] font-bold leading-tight text-white sm:text-[24px]">{t.event.title}</h1>
               </div>
             </div>
-            <div className="grid gap-x-6 gap-y-6 px-6 pb-8 pt-6 sm:grid-cols-3">
-              <div><div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Attendee</div><div className="mt-1.5 font-display text-[18px] font-semibold text-ink">{t.attendeeName || t.user.name}</div></div>
-              <div><div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Date &amp; Time</div><div className="mt-1.5 font-display text-[18px] font-semibold text-ink">{new Date(t.event.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · {new Date(t.event.date).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</div></div>
-              <div><div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Ticket ID</div><div className="mt-2 font-mono text-[15px] text-brand">{t.ticketCode}</div></div>
-              <div className="sm:col-span-2"><div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Venue</div><div className="mt-1.5 text-[15px] text-ink">{t.event.location}</div></div>
-              <div><div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Entry Gate</div><div className="mt-1.5 text-[15px] text-ink">{t.event.gate}{t.event.doorsOpen ? ` · Doors ${t.event.doorsOpen}` : ""}</div></div>
+            <div className="grid gap-x-6 gap-y-4 px-4 pb-6 pt-5 sm:grid-cols-3 sm:gap-y-6 sm:px-6 sm:pb-8 sm:pt-6">
+              <div><div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Attendee</div><div className="mt-1.5 font-display text-[16px] font-semibold text-ink sm:text-[18px]">{t.attendeeName || t.user.name}</div></div>
+              <div><div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Date &amp; Time</div><div className="mt-1.5 font-display text-[16px] font-semibold text-ink sm:text-[18px]">{new Date(t.event.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · {new Date(t.event.date).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</div></div>
+              <div><div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Ticket ID</div><div className="mt-2 font-mono text-[13px] text-brand sm:text-[15px]">{t.ticketCode}</div></div>
+              <div className="sm:col-span-2"><div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Venue</div><div className="mt-1.5 text-[14px] text-ink sm:text-[15px]">{t.event.location}</div></div>
+              <div><div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Entry Gate</div><div className="mt-1.5 text-[14px] text-ink sm:text-[15px]">{t.event.gate}{t.event.doorsOpen ? ` · Doors ${t.event.doorsOpen}` : ""}</div></div>
             </div>
             <div className="relative border-t-2 border-dashed border-gray-200">
               <i className="absolute -left-2.5 -top-2.5 h-5 w-5 rounded-full border border-line bg-surface-alt" /><i className="absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full border border-line bg-surface-alt" />
             </div>
             {t.status === "pending" || t.status === "cancelled" ? (
-              <div className="px-6 pb-8 pt-9 text-center">
-                <div className="mx-auto grid h-[210px] w-[210px] place-items-center rounded-[22px] border border-dashed border-line bg-surface-alt text-[15px] font-semibold text-ink-soft">{t.status === "pending" ? "Payment pending" : "Order cancelled"}</div>
-                <p className="mt-4 text-[14px] text-ink-soft">{t.status === "pending" ? "Your QR code appears here as soon as Chapa confirms your payment." : "This order was not paid, so no ticket was issued."}</p>
-                {t.status === "pending" && <Link to={`/payment-confirmation/${t.ticketCode}?ref=`} className="mt-5 inline-block rounded-xl bg-brand px-6 py-3 text-[15px] font-semibold text-white hover:bg-brand-dark">Check payment status</Link>}
+              <div className="px-4 pb-6 pt-8 text-center sm:px-6 sm:pb-8 sm:pt-9">
+                <div className="mx-auto grid h-[180px] w-[180px] place-items-center rounded-[22px] border border-dashed border-line bg-surface-alt text-[14px] font-semibold text-ink-soft sm:h-[210px] sm:w-[210px] sm:text-[15px]">{t.status === "pending" ? "Payment pending" : "Order cancelled"}</div>
+                <p className="mt-4 text-[13px] text-ink-soft sm:text-[14px]">{t.status === "pending" ? "Your QR code appears here as soon as Chapa confirms your payment." : "This order was not paid, so no ticket was issued."}</p>
+                {t.status === "pending" && <Link to={`/payment-confirmation/${t.ticketCode}?ref=`} className="mt-5 inline-block rounded-xl bg-brand px-6 py-3 text-[14px] font-semibold text-white hover:bg-brand-dark sm:text-[15px]">Check payment status</Link>}
               </div>
             ) : (
-            <div className="px-6 pb-8 pt-9 text-center">
-              <div ref={qrWrap} className="mx-auto grid h-[210px] w-[210px] place-items-center rounded-[22px] border border-line bg-white">
-                <QRCodeCanvas value={t.ticketCode} size={160} fgColor="#111827" level="M" />
+            <div className="px-4 pb-6 pt-8 text-center sm:px-6 sm:pb-8 sm:pt-9">
+              <div ref={qrWrap} className="mx-auto grid h-[180px] w-[180px] place-items-center rounded-[22px] border border-line bg-white sm:h-[210px] sm:w-[210px]">
+                <QRCodeCanvas value={t.ticketCode} size={140} fgColor="#111827" level="M" />
               </div>
-              <div className="mt-4 font-mono text-[14px] font-semibold tracking-wide text-ink">{t.ticketCode}</div>
-              <p className="mt-1 text-[14px] text-ink-soft">Present this QR code at the venue entrance for instant scan.</p>
-              <div className="mt-7 grid grid-cols-[1fr_1fr] gap-3">
-                <button onClick={download} className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-[15px] font-semibold text-white hover:bg-brand-dark"><Download size={16} />Download Ticket</button>
-                <button onClick={calendar} className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface-alt py-3 text-[15px] font-semibold text-ink hover:bg-gray-100"><CalendarPlus size={16} />Add to Calendar</button>
+              <div className="mt-4 font-mono text-[13px] font-semibold tracking-wide text-ink sm:text-[14px]">{t.ticketCode}</div>
+              <p className="mt-1 text-[13px] text-ink-soft sm:text-[14px]">Present this QR code at the venue entrance for instant scan.</p>
+              <div className="mt-6 grid grid-cols-1 gap-3 sm:mt-7 sm:grid-cols-2">
+                <button onClick={download} className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-[14px] font-semibold text-white hover:bg-brand-dark sm:text-[15px]"><Download size={16} />Download Ticket</button>
+                <button onClick={calendar} className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface-alt py-3 text-[14px] font-semibold text-ink hover:bg-gray-100 sm:text-[15px]"><CalendarPlus size={16} />Add to Calendar</button>
               </div>
             </div>
             )}

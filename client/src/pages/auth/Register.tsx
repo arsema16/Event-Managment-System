@@ -33,11 +33,11 @@ export default function Register() {
   return (
     <AuthShell width="max-w-[512px]">
       <BrandMark />
-      <h1 className="mt-6 text-center font-display text-[25px] font-bold leading-tight text-ink">Create your account</h1>
-      <p className="mt-2 text-center text-[15px] text-ink-soft">Join to discover unforgettable events or host your own.</p>
+      <h1 className="mt-6 text-center font-display text-[21px] font-bold leading-tight text-ink sm:text-[25px]">Create your account</h1>
+      <p className="mt-2 text-center text-[14px] text-ink-soft sm:text-[15px]">Join to discover unforgettable events or host your own.</p>
       <form onSubmit={submit} className="mt-7">
         <div className="mb-2 text-[13px] font-medium text-ink">I want to join as</div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {roles.map((r) => (
             <button type="button" key={r.id} onClick={() => setRole(r.id)} className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition ${role === r.id ? "border-2 border-brand bg-[#fafaff]" : "border border-line bg-white"}`}>
               <span className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border ${role === r.id ? "border-brand bg-brand" : "border-gray-400"}`}>{role === r.id && <i className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
@@ -45,7 +45,7 @@ export default function Register() {
             </button>
           ))}
         </div>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div><label className="label !text-[13px]">Full name</label><input required value={f.name} onChange={set("name")} placeholder="Abebe Bikila" className="field !py-2.5" /></div>
           <div><label className="label !text-[13px]">Phone number</label><input type="tel" value={f.phone} onChange={set("phone")} placeholder="+251 911 234 567" className="field !py-2.5" /></div>
         </div>
@@ -54,7 +54,7 @@ export default function Register() {
         {error && <p role="alert" className="mt-4 rounded-xl bg-bad-soft px-4 py-3 text-sm text-bad">{error}</p>}
         <button disabled={busy} className="mt-6 w-full rounded-xl bg-brand py-3 text-[15px] font-bold text-white transition hover:bg-brand-dark disabled:opacity-60">{busy ? "Creating account…" : `Create ${role === "attendee" ? "Attendee" : "Organizer"} Account`}</button>
       </form>
-      <p className="mt-6 text-center text-[15px] text-ink-soft">Already have an account? <Link to="/login" state={loc.state} className="font-medium text-brand">Sign in</Link></p>
+      <p className="mt-6 text-center text-[14px] text-ink-soft sm:text-[15px]">Already have an account? <Link to="/login" state={loc.state} className="font-medium text-brand">Sign in</Link></p>
     </AuthShell>
   );
 }

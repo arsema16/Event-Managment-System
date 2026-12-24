@@ -71,11 +71,11 @@ export default function EmailVerification() {
     <AuthShell>
       <BrandMark />
       <span className="mx-auto mt-5 grid h-[48px] w-[48px] place-items-center rounded-full bg-[#f0eefe] text-brand"><MailCheck size={22} /></span>
-      <h1 className="mt-3 text-center font-display text-[25px] font-bold text-ink">{state === "verified" ? "Email verified" : "Verify your email"}</h1>
+      <h1 className="mt-3 text-center font-display text-[21px] font-bold text-ink sm:text-[25px]">{state === "verified" ? "Email verified" : "Verify your email"}</h1>
       {token ? (
-        <p className="mt-2 text-center text-[15px] text-ink-soft">{busy ? "Verifying your link…" : state === "verified" ? "Your email address has been confirmed." : msg}</p>
+        <p className="mt-2 text-center text-[14px] text-ink-soft sm:text-[15px]">{busy ? "Verifying your link…" : state === "verified" ? "Your email address has been confirmed." : msg}</p>
       ) : (
-        <p className="mt-2 text-center text-[15px] leading-relaxed text-ink-soft">We sent a 6-digit verification code to <span className="text-ink">{user?.email ?? "abebe@example.et"}</span>.</p>
+        <p className="mt-2 text-center text-[14px] leading-relaxed text-ink-soft sm:text-[15px]">We sent a 6-digit verification code to <span className="text-ink">{user?.email ?? "abebe@example.et"}</span>.</p>
       )}
 
       {!token && <StepStrip items={["Default", "Invalid OTP", "Expired OTP", "Verified"]} active={order.indexOf(state)} />}
@@ -87,16 +87,16 @@ export default function EmailVerification() {
         </div>
       ) : !token ? (
         <>
-          <div className="mt-6 grid grid-cols-6 gap-2.5" onPaste={onPaste}>
+          <div className="mt-6 grid grid-cols-6 gap-2 sm:gap-2.5" onPaste={onPaste}>
             {digits.map((d, i) => (
               <input key={i} ref={(el) => { refs.current[i] = el; }} inputMode="numeric" maxLength={1} value={d} aria-label={`Digit ${i + 1}`}
                 onChange={(e) => setDigit(i, e.target.value)} onKeyDown={(e) => { if (e.key === "Backspace" && !d && i > 0) refs.current[i - 1]?.focus(); if (e.key === "Enter") verify(); }}
-                className={`aspect-[1.25/1] w-full rounded-xl border bg-surface-alt text-center font-display text-2xl font-semibold text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 ${state === "invalid" || state === "expired" ? "border-bad" : "border-line"}`} />
+                className={`aspect-square w-full rounded-xl border bg-surface-alt text-center font-display text-xl font-semibold text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 sm:text-2xl ${state === "invalid" || state === "expired" ? "border-bad" : "border-line"}`} />
             ))}
           </div>
           {(state === "invalid" || state === "expired") && msg && <p role="alert" className="mt-3 text-sm text-bad">{msg}</p>}
           <button onClick={verify} disabled={busy} className="mt-6 w-full rounded-xl bg-brand py-3 text-[15px] font-bold text-white hover:bg-brand-dark disabled:opacity-60">{busy ? "Verifying…" : "Verify Email"}</button>
-          <div className="mt-6 flex items-center justify-between text-[14px]">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-[14px]">
             <span className="text-ink-soft">Didn't receive a code?</span>
             <button onClick={resend} disabled={wait > 0} className="font-medium text-brand disabled:opacity-60">{wait > 0 ? `Resend OTP (0:${String(wait).padStart(2, "0")})` : "Resend OTP"}</button>
           </div>
