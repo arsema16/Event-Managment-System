@@ -7,6 +7,7 @@ import { Logo, Button } from "../components/ui";
 import { useAuth, homeFor } from "../lib/authContext";
 
 type NavItem = { to: string; label: string; end?: boolean };
+const HOME = { to: "/", label: "Home", end: true };
 const EXPLORE = { to: "/events", label: "Explore Events", end: true };
 const CATS = { to: "/categories", label: "Categories" };
 const HOW = { to: "/how-it-works", label: "How It Works" };
@@ -25,10 +26,10 @@ export function Navbar() {
   const orgPage = pathname === "/categories" || pathname.startsWith("/organizers/");
   const orgLink = useOrganizersLink(orgPage);
   const ORGS: NavItem = { to: orgLink, label: "Organizers" };
-  let links: NavItem[] = [EXPLORE, CATS, HOW, CREATE];
-  if (orgPage) links = [EXPLORE, CATS, ORGS, CREATE];
-  else if (pathname === "/about") links = [EXPLORE, CATS, { to: "/about", label: "About" }, { to: "/contact", label: "Contact" }, CREATE];
-  else if (pathname === "/contact") links = [EXPLORE, CATS, { to: "/about", label: "About" }, { to: "/contact", label: "Contact" }];
+  let links: NavItem[] = [HOME, EXPLORE, CATS, HOW, CREATE];
+  if (orgPage) links = [HOME, EXPLORE, CATS, ORGS, CREATE];
+  else if (pathname === "/about") links = [HOME, EXPLORE, CATS, { to: "/about", label: "About" }, { to: "/contact", label: "Contact" }, CREATE];
+  else if (pathname === "/contact") links = [HOME, EXPLORE, CATS, { to: "/about", label: "About" }, { to: "/contact", label: "Contact" }];
   const active = (l: NavItem) => (l.label === "Organizers" ? pathname.startsWith("/organizers/") : l.label === "Explore Events" ? pathname === "/events" : pathname === l.to);
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
