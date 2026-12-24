@@ -58,10 +58,10 @@ export default function SalesRevenue() {
 
   const header = <PageHeader title="Sales & Revenue" subtitle="Track gross ETB ticket sales, MELA platform fees, and Telebirr payouts." actions={<>
     <div className="relative">
-      <Button variant="ghost" size="sm" className="!py-3" disabled={!d} onClick={() => setMenu((m) => !m)}><Download size={16} />Download Statement</Button>
+      <Button variant="ghost" size="sm" className="!py-3" disabled={!d || d.orders.length === 0} onClick={() => setMenu((m) => !m)}><Download size={16} />{!d || d.orders.length === 0 ? "No Data" : "Download Statement"}</Button>
       {menu && <div className="absolute right-0 z-20 mt-2 w-40 overflow-hidden rounded-xl border border-line bg-white text-sm shadow-pop"><button className="block w-full px-4 py-2.5 text-left hover:bg-surface-alt" onClick={() => statement("xlsx")}>Excel (.xlsx)</button><button className="block w-full px-4 py-2.5 text-left hover:bg-surface-alt" onClick={() => statement("pdf")}>PDF</button></div>}
     </div>
-    <Button size="sm" className="!py-3" disabled={!d || paying} onClick={payout}>{paying ? "Sending…" : "Request Instant Payout"}</Button></>} />;
+    <Button size="sm" className="!py-3" disabled={!d || paying || !d.payout.method || d.payout.kycStatus !== "verified" || d.net <= 0} onClick={payout} title={!d ? "Loading…" : !d.payout.method ? "Set a payout method in Settings first" : d.payout.kycStatus !== "verified" ? "KYC verification required" : d.net <= 0 ? "No balance available" : "Request instant payout"}>{paying ? "Sending…" : !d || !d.payout.method ? "No Payout Method" : d.payout.kycStatus !== "verified" ? "KYC Required" : d.net <= 0 ? "No Balance" : "Request Instant Payout"}</Button></>} />;
 
   if (err && !d) return <>{header}<ErrorBox onRetry={load}>{err}</ErrorBox></>;
   if (!d) return <>{header}<Spinner /></>;
