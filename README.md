@@ -15,6 +15,7 @@ SWEG5107 Software Component Design group project (project P5), Addis Ababa Scien
 ## Documents
 
 - UI design (Figma): [Mela Group 6 Project](https://www.figma.com/design/qYUG4Tl84tY4okuGM4h9l2/Mela-Group-6-Project?node-id=0-1&t=N8VRkWYUxTfoorgm-1)
+- **Project documentation (Deliverable 1):** [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md)
 - Tool plan: [docs/TOOL_PLAN.md](docs/TOOL_PLAN.md)
 - UML component diagram: [docs/component-diagram.puml](docs/component-diagram.puml)
 - REST contract (OpenAPI, all 109 operations): [docs/openapi.yaml](docs/openapi.yaml)
