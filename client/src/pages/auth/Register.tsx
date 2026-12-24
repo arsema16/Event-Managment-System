@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuth, homeFor } from "../../lib/authContext";
 import { AuthShell, BrandMark } from "../../components/public";
 import { errMsg } from "../../lib/api";
@@ -16,7 +17,7 @@ export default function Register() {
   const from = (loc.state as { from?: string } | null)?.from;
   const [role, setRole] = useState<"attendee" | "organizer">("attendee");
   const [f, setF] = useState({ name: "", phone: "", email: "", password: "" });
-  const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [showPass, setShowPass] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   const submit = async (e: FormEvent) => {
@@ -49,7 +50,7 @@ export default function Register() {
           <div><label className="label !text-[13px]">Phone number</label><input type="tel" value={f.phone} onChange={set("phone")} placeholder="+251 911 234 567" className="field !py-2.5" /></div>
         </div>
         <div className="mt-4"><label className="label !text-[13px]">Email address</label><input required type="email" value={f.email} onChange={set("email")} placeholder="abebe@example.et" className="field !py-2.5" /></div>
-        <div className="mt-4"><label className="label !text-[13px]">Password</label><input required type="password" minLength={8} value={f.password} onChange={set("password")} placeholder="At least 8 characters" className="field !py-2.5" /></div>
+        <div className="mt-4"><label className="label !text-[13px]">Password</label><div className="relative"><input required type={showPass ? "text" : "password"} minLength={8} value={f.password} onChange={set("password")} placeholder="At least 8 characters" className="field !py-2.5 !pr-11" /><button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-soft hover:text-ink">{showPass ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></div>
         {error && <p role="alert" className="mt-4 rounded-xl bg-bad-soft px-4 py-3 text-sm text-bad">{error}</p>}
         <button disabled={busy} className="mt-6 w-full rounded-xl bg-brand py-3 text-[15px] font-bold text-white transition hover:bg-brand-dark disabled:opacity-60">{busy ? "Creating account…" : `Create ${role === "attendee" ? "Attendee" : "Organizer"} Account`}</button>
       </form>
