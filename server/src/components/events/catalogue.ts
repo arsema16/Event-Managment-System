@@ -40,7 +40,7 @@ export const shapeEvent = (e: any) => {
 
 export const listEvents = async (req: Request, res: Response) => {
   try {
-    const { q, category, city, date, maxPrice, sort } = req.query as Record<string, string | undefined>;
+    const { q, category, city, date, dateFrom, dateTo, maxPrice, minPrice, sort } = req.query as Record<string, string | undefined>;
     const and: any[] = [upcoming()];
     if (q) and.push({ OR: [
       { title: { contains: q, mode: "insensitive" } },
@@ -49,11 +49,15 @@ export const listEvents = async (req: Request, res: Response) => {
     ] });
     if (category && category !== "all") and.push({ category });
     if (city && city !== "all") and.push({ city });
-    if (date === "weekend" || date === "month") {
+    if (date === "custom" && (dateFrom || dateTo)) {
+      const from = dateFrom ? new Date(dateFrom) : new Date();
+      const to = dateTo ? new Date(dateTo + "T23:59:59") : null;
+      and.push({ date: { gte: from, ...(to ? { lte: to } : {}) } });
+    } else if (date === "weekend" || date === "month") {
       const now = new Date();
       let start = now, end: Date;
       if (date === "weekend") {
-        const dow = now.getDay(); // 0 Sun .. 6 Sat
+        const dow = now.getDay();
         const toSat = dow === 0 ? -1 : 6 - dow;
         start = new Date(now); start.setDate(now.getDate() + toSat); start.setHours(0, 0, 0, 0);
         if (start < now) start = now;
@@ -67,6 +71,7 @@ export const listEvents = async (req: Request, res: Response) => {
     const events = await prisma.event.findMany({ where: { AND: and }, include: eventInclude, orderBy: { date: "asc" } });
     let out = events.map(shapeEvent);
     if (maxPrice && Number(maxPrice) > 0) out = out.filter((e: any) => e.price <= Number(maxPrice));
+    if (minPrice && Number(minPrice) > 0) out = out.filter((e: any) => e.price >= Number(minPrice));
     if (sort === "price-asc") out.sort((a: any, b: any) => a.price - b.price);
     else if (sort === "price-desc") out.sort((a: any, b: any) => b.price - a.price);
     else if (sort === "date") out.sort((a: any, b: any) => +new Date(a.date) - +new Date(b.date));
