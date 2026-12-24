@@ -1,29 +1,5 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useApi } from "../../lib/useApi";
-
-interface Credit { file: string; title: string; author: string; license: string; url: string; cropped?: boolean }
-
-function Credits() {
-  const [rows, setRows] = useState<Credit[]>([]);
-  useEffect(() => {
-    fetch("/ethiopia/credits.json").then((r) => (r.ok ? r.json() : [])).then((j) => setRows(Array.isArray(j) ? j : [])).catch(() => setRows([]));
-  }, []);
-  return (
-    <section id="credits" className="bg-white py-14">
-      <div className="mx-auto max-w-[1280px] px-8">
-        <div className="font-mono text-sm font-medium uppercase tracking-wider text-brand">Image credits</div>
-        <h2 className="mt-2 font-display text-[28px] font-bold text-ink">Photographs of Ethiopia</h2>
-        <p className="mt-2 max-w-[720px] text-[15px] text-ink-soft">The photographs on MELA come from Wikimedia Commons and are used under their free licences. Thank you to the photographers.</p>
-        <ul className="mt-6 grid gap-x-8 gap-y-2 text-[13px] text-ink-soft md:grid-cols-2">
-          {rows.map((r) => (
-            <li key={r.file}><a href={r.url} target="_blank" rel="noreferrer" className="font-medium text-brand">{r.title}</a> · {r.author} · {r.license}</li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
 
 export default function About() {
   const stats = useApi<{ attendees: number; verifiedOrganizers: number }>("/public/stats");
@@ -74,7 +50,6 @@ export default function About() {
           </div>
         </div>
       </section>
-      <Credits />
     </div>
   );
 }
