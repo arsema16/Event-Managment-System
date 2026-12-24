@@ -69,13 +69,6 @@ export default function Settings() {
         </div>
         <div className="space-y-6">
           <div className="card p-6"><div className="flex items-center justify-between"><span className="text-[17px] font-medium text-ink">KYC Verification</span><Badge tone={kyc.tone}>{kyc.t}</Badge></div><p className="mt-3 text-[15px] leading-relaxed text-ink-soft">{kyc.d}</p></div>
-          <div className="card p-6">
-            <div className="text-[17px] font-medium text-ink">Switch Workspace</div><p className="mt-2 text-[15px] text-ink-soft">Jump to another MELA role view.</p>
-            <div className="mt-4 space-y-2">
-              <Link to="/attendee" className="block rounded-xl border border-line bg-white px-4 py-3 text-[15px] font-medium text-ink hover:bg-surface-alt">Attendee Dashboard</Link>
-              <Link to="/admin" className="block rounded-xl border border-line bg-white px-4 py-3 text-[15px] font-medium text-ink hover:bg-surface-alt">Admin Console</Link>
-            </div>
-          </div>
         </div>
       </div>
     </>
