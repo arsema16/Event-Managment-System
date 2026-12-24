@@ -28,10 +28,7 @@ export default function MyTickets() {
       <AttendeeHeader title="My Digital Tickets" subtitle="Access your MELA QR passes and ETB order receipts anytime." />
       <State loading={loading} error={error}>
         <div className="card flex flex-wrap items-center justify-between gap-4 rounded-[20px] p-6">
-          <div>
-            <h2 className="font-display text-[26px] font-semibold text-ink">All Digital Tickets ({c?.orders ?? 0} Orders · {c?.passes ?? 0} Passes)</h2>
-            <p className="mt-1 text-[15px] text-ink-soft">Present your MELA QR pass at the venue entrance for instant contactless check-in.</p>
-          </div>
+          <span className="text-[15px] text-ink-soft">{c?.orders ?? 0} orders · {c?.passes ?? 0} passes</span>
           <div className="flex gap-2">
             {pills.map((p) => (
               <button key={p.id} onClick={() => setF(p.id)} className={`rounded-xl border px-4 py-2 text-[15px] font-medium ${f === p.id ? "border-brand-soft bg-brand-soft text-brand-dark" : "border-line bg-white text-ink-soft hover:bg-surface-alt"}`}>{p.label}</button>

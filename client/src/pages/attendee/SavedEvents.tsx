@@ -20,10 +20,7 @@ export default function SavedEvents() {
       <AttendeeHeader title="Saved Events" subtitle="Bookmarked experiences ready to book in Ethiopian Birr before they sell out." />
       <State loading={loading} error={error}>
         <div className="flex items-end justify-between">
-          <div>
-            <h2 className="font-display text-[26px] font-semibold text-ink">Saved Events ({events.length})</h2>
-            <p className="text-[15px] text-ink-soft">Experiences you bookmarked while exploring MELA.</p>
-          </div>
+          <span className="text-[15px] text-ink-soft">{events.length} saved event{events.length === 1 ? "" : "s"}</span>
           <Link to="/events" className="text-[15px] font-medium text-brand hover:underline">Browse More</Link>
         </div>
         {err && <div className="mt-4 text-sm text-bad">{err}</div>}

@@ -43,7 +43,7 @@ export default function Dashboard() {
             </div>
             <section className="card mt-8 rounded-[20px] p-6">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-[26px] font-semibold text-ink">Recently Purchased Tickets</h2>
+                <span className="text-[15px] text-ink-soft">Recent purchases</span>
                 <Link to="/attendee/tickets" className="text-[15px] font-medium text-brand hover:underline">View All Tickets</Link>
               </div>
               {data!.recent.length === 0 ? (

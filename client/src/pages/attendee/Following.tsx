@@ -22,7 +22,7 @@ export default function Following() {
       <AttendeeHeader title="Following" subtitle="Organizers you follow and what they have coming up." />
       <State loading={loading} error={error}>
         <div className="flex items-end justify-between">
-          <h2 className="font-display text-[26px] font-semibold text-ink">Following ({orgs.length})</h2>
+          <span className="text-[15px] text-ink-soft">Following {orgs.length} organizer{orgs.length === 1 ? "" : "s"}</span>
           <Link to="/events" className="text-[15px] font-medium text-brand hover:underline">Discover Events</Link>
         </div>
         {err && <div className="mt-4 text-sm text-bad">{err}</div>}
