@@ -56,7 +56,7 @@ export const eventSummaries = report(async (req, res) => {
   const regs = ids.length ? await findPaidRegistrations({ where: { eventId: { in: ids } }, select: { eventId: true, quantity: true, totalAmount: true } }) : [];
   const items = events.map((e) => {
     const er = regs.filter((r) => r.eventId === e.id);
-    return { id: e.id, title: e.title, date: e.date, location: e.location, city: e.city, imageUrl: e.imageUrl, status: e.status, capacity: e.capacity, gate: e.gate, price: e.price, tiersCount: e.tiers.length, sold: sumQuantity(er), revenue: sumAmount(er) };
+    return { id: e.id, title: e.title, date: e.date, location: e.location, city: e.city, imageUrl: e.imageUrl, status: e.status, adminNote: (e as any).adminNote ?? null, capacity: e.capacity, gate: e.gate, price: e.price, tiersCount: e.tiers.length, sold: sumQuantity(er), revenue: sumAmount(er) };
   });
   const counts: Record<string, number> = { all: items.length };
   items.forEach((i) => { counts[i.status] = (counts[i.status] || 0) + 1; });

@@ -73,6 +73,12 @@ export default function MyEvents() {
                     <div className="mt-1 text-sm text-ink-soft">
                       {draft ? `${e.sold} / ${e.capacity} capacity · ${e.tiersCount} ticket tiers configured` : <>{e.sold} / {e.capacity} tickets sold · <b className="font-semibold text-ink">{formatETB(e.revenue)}</b> gross</>}
                     </div>
+                    {e.status === "changes_requested" && e.adminNote && (
+                      <div className="mt-2 flex items-start gap-2 rounded-xl border border-warn bg-warn-soft px-3 py-2 text-sm text-warn">
+                        <span className="mt-0.5 shrink-0 font-bold">!</span>
+                        <span><span className="font-semibold">Admin note:</span> {e.adminNote}</span>
+                      </div>
+                    )}
                   </div>
                   <div className="flex shrink-0 gap-2.5">
                     {draft ? (<>

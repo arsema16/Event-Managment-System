@@ -3,7 +3,7 @@ import { Loader2 } from "lucide-react";
 
 export interface OrgEvent {
   id: string; title: string; date: string; location: string; city: string; imageUrl: string | null;
-  status: string; capacity: number; gate: string; price: number; tiersCount: number; sold: number; revenue: number;
+  status: string; adminNote: string | null; capacity: number; gate: string; price: number; tiersCount: number; sold: number; revenue: number;
 }
 
 export function EventSelect({ events, value, onChange, className = "" }: { events: OrgEvent[]; value?: string; onChange: (id: string) => void; className?: string }) {

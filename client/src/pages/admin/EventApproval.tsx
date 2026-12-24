@@ -49,8 +49,13 @@ export default function EventApproval() {
                 <p className="text-[15px] text-ink-soft">
                   {e.organizer}
                   {e.status === "flagged" ? ` · Capacity: ${e.capacity.toLocaleString()} · ${e.flagReason || "Flagged for review"}` : ` · ${day(e.date)} · Capacity: ${e.capacity.toLocaleString()} · Price: ${formatETB(e.price)}`}
-                  {e.status === "changes_requested" && e.adminNote ? ` · Note: ${e.adminNote}` : ""}
                 </p>
+                {e.status === "changes_requested" && e.adminNote && (
+                  <div className="mt-2 flex items-start gap-2 rounded-xl border border-warn bg-warn-soft px-3 py-2 text-sm text-warn">
+                    <span className="mt-0.5 shrink-0 font-bold">!</span>
+                    <span><span className="font-semibold">Change request:</span> {e.adminNote}</span>
+                  </div>
+                )}
               </div>
               <div className="flex flex-wrap gap-2.5">
                 {(e.status === "pending" || e.status === "changes_requested") && <>
