@@ -28,7 +28,7 @@ export default function TicketSetup() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
-  const [tierForm, setTierForm] = useState<{ id?: string; name: string; price: string; capacity: string } | null>(null);
+  const [tierForm, setTierForm] = useState<{ id?: string; name: string; price: string; capacity: string; active: boolean } | null>(null);
   const [promoForm, setPromoForm] = useState<{ code: string; kind: "percent" | "fixed"; value: string; tierName: string; maxUses: string } | null>(null);
   const [formErr, setFormErr] = useState("");
   const eventId = event?.id;
@@ -52,7 +52,7 @@ export default function TicketSetup() {
 
   const saveTier = async (e: FormEvent) => {
     e.preventDefault(); if (!tierForm || !eventId) return; setFormErr("");
-    const body = { name: tierForm.name, price: tierForm.price === "" ? "" : Number(tierForm.price), capacity: tierForm.capacity === "" ? "" : Number(tierForm.capacity) };
+    const body = { name: tierForm.name, price: tierForm.price === "" ? "" : Number(tierForm.price), capacity: tierForm.capacity === "" ? "" : Number(tierForm.capacity), active: tierForm.active };
     try {
       if (tierForm.id) await API.put(`/organizer/tiers/${tierForm.id}`, body); else await API.post(`/organizer/events/${eventId}/tiers`, body);
       setTierForm(null); await Promise.all([load(), reload()]);
@@ -102,7 +102,7 @@ export default function TicketSetup() {
 
       <div className="card mt-6 overflow-hidden">
         <div className="flex items-start justify-between p-6"><div><h2 className="text-2xl font-semibold text-ink">Ticket Tiers</h2><p className="mt-1 text-sm text-ink-soft">Pause or resume individual tiers in real time.</p></div>
-          <Button size="sm" onClick={() => { setFormErr(""); setTierForm({ name: "", price: "", capacity: "" }); }}>+ Add Tier</Button></div>
+          <Button size="sm" onClick={() => { setFormErr(""); setTierForm({ name: "", price: "", capacity: "", active: true }); }}>+ Add Tier</Button></div>
         {busy && tiers.length === 0 ? <Spinner /> : tiers.length === 0 ? <p className="border-t border-line p-6 text-sm text-ink-muted">No tiers yet. Add your first tier to start selling.</p> : (
           <table className="w-full border-t border-line">
             <thead className="bg-surface-alt"><tr><th className="th">Tier Name</th><th className="th">Price</th><th className="th">Sold / Cap</th><th className="th">Status</th><th className="th text-right">Action</th></tr></thead>
@@ -116,7 +116,7 @@ export default function TicketSetup() {
                     <td className="td text-right">
                       {out ? <span className="text-ink-soft">Closed</span> : (
                         <div className="flex justify-end gap-2">
-                          <button onClick={() => { setFormErr(""); setTierForm({ id: t.id, name: t.name, price: String(t.price), capacity: String(t.capacity) }); }} className="rounded-xl px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft">Edit</button>
+                          <button onClick={() => { setFormErr(""); setTierForm({ id: t.id, name: t.name, price: String(t.price), capacity: String(t.capacity), active: t.active }); }} className="rounded-xl px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft">Edit</button>
                           <button onClick={() => act(() => API.patch(`/organizer/tiers/${t.id}/pause`, { active: !t.active }))} className="rounded-xl border border-line bg-white px-4 py-1.5 text-sm font-medium text-ink hover:bg-surface-alt">{t.active ? "Pause" : "Resume"}</button>
                         </div>)}
                     </td>
@@ -161,6 +161,21 @@ export default function TicketSetup() {
               <div><label className="label">Capacity</label><input className="field" type="number" min={1} required value={tierForm.capacity} onChange={(e) => setTierForm({ ...tierForm, capacity: e.target.value })} /></div>
             </div>
             {formErr && <p className="text-sm text-bad">{formErr}</p>}
+            <div className="flex items-center justify-between rounded-xl border border-line bg-surface-alt px-4 py-3">
+              <div>
+                <div className="text-sm font-medium text-ink">On sale</div>
+                <div className="text-xs text-ink-soft">Visible and purchasable on the event page</div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={tierForm.active}
+                onClick={() => setTierForm({ ...tierForm, active: !tierForm.active })}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none ${tierForm.active ? "bg-brand" : "bg-gray-300"}`}
+              >
+                <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${tierForm.active ? "translate-x-5" : "translate-x-0"}`} />
+              </button>
+            </div>
             <div className="flex justify-end gap-2"><Button type="button" variant="ghost" size="sm" onClick={() => setTierForm(null)}>Cancel</Button><Button type="submit" size="sm">Save tier</Button></div>
           </form>
         </Modal>
