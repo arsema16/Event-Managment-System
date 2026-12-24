@@ -88,21 +88,21 @@ export default function GateScanner() {
 
   return (
     <div className="min-h-screen bg-surface-alt">
-      <header className="flex h-[64px] items-center justify-between bg-navy px-[94px] text-white">
+      <header className="flex h-auto min-h-[64px] flex-wrap items-center justify-between gap-3 bg-navy px-4 py-3 text-white sm:px-[94px]">
         <Link to="/organizer" className="flex items-center gap-2 text-[15px] text-gray-300 hover:text-white"><ArrowLeft size={18} />Back to Organizer Studio</Link>
-        <div className="flex items-center gap-2 font-display text-lg font-semibold">
+        <div className="flex items-center gap-2 font-display text-base font-semibold sm:text-lg">
           <span className={`h-2.5 w-2.5 rounded-full ${cam === "on" ? "bg-emerald-500" : "bg-gray-500"}`} />
           <span>{event?.gate || "Gate A"} ·</span>
           <span className="relative">{event ? event.title.split(":")[0] : loading ? "Loading…" : "No event"}{events.length > 1 && <select aria-label="Select event" value={eventId} onChange={(e) => select(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">{events.map((e) => <option key={e.id} value={e.id} className="text-ink">{e.title}</option>)}</select>}</span>
         </div>
-        <div className="font-mono text-[15px] text-gray-300">{count ? `${count.checkedIn} / ${count.capacity} Checked In` : "– / – Checked In"}</div>
+        <div className="font-mono text-sm text-gray-300 sm:text-[15px]">{count ? `${count.checkedIn} / ${count.capacity} Checked In` : "– / – Checked In"}</div>
       </header>
 
       {!loading && !event ? <p className="p-16 text-center text-ink-muted">Create an event to start scanning tickets.</p> : (
-        <main className="mx-auto grid max-w-[1088px] grid-cols-[1fr_1fr] items-start gap-8 py-8">
-          <section className="card p-6">
-            <div className="flex items-center justify-between"><h1 className="text-[32px] font-semibold text-ink">QR Ticket Scanner</h1><Badge tone={cam === "on" ? "brand" : "neutral"} className={cam === "on" ? "!text-brand-dark" : ""}>{cam === "on" ? "Camera Active" : cam === "starting" ? "Starting camera…" : "Camera Off"}</Badge></div>
-            <div className="relative mt-6 h-[320px] overflow-hidden rounded-3xl bg-navy">
+        <main className="mx-auto grid w-full max-w-[1088px] grid-cols-1 items-start gap-8 px-4 py-8 md:grid-cols-2 md:px-6">
+          <section className="card p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-semibold text-ink sm:text-[32px]">QR Ticket Scanner</h1><Badge tone={cam === "on" ? "brand" : "neutral"} className={cam === "on" ? "!text-brand-dark" : ""}>{cam === "on" ? "Camera Active" : cam === "starting" ? "Starting camera…" : "Camera Off"}</Badge></div>
+            <div className="relative mt-6 h-[280px] overflow-hidden rounded-3xl bg-navy sm:h-[320px]">
               <div id="qr-reader" className="absolute inset-0 [&_video]:h-full [&_video]:w-full [&_video]:object-cover [&_#qr-shaded-region]:!hidden" />
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <div className="grid h-[192px] w-[192px] place-items-center rounded-3xl border-2 border-brand-ring">{cam !== "on" && <ScanLine size={56} className="text-gray-400" />}</div>
@@ -121,17 +121,17 @@ export default function GateScanner() {
           <section className="space-y-6">
             {apiErr && <div role="alert" className="rounded-2xl border border-bad/20 bg-bad-soft px-5 py-3 text-sm text-bad">{apiErr}</div>}
             {shown ? (
-              <div className={`flex items-start gap-4 rounded-3xl border px-6 py-5 ${tone.box}`} role="status" aria-live="polite">
-                <tone.Icon size={44} strokeWidth={1.6} className="shrink-0" />
+              <div className={`flex items-start gap-4 rounded-3xl border px-4 py-5 sm:px-6 ${tone.box}`} role="status" aria-live="polite">
+                <tone.Icon size={40} strokeWidth={1.6} className="mt-1 shrink-0 sm:mt-0 sm:size-[44px]" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-3"><h2 className="whitespace-nowrap font-display text-[24px] font-semibold leading-tight">{tone.title}</h2><span className="whitespace-nowrap font-mono text-sm font-semibold">{shown.ticketCode}</span></div>
-                  <p className="mt-1 text-[17px] opacity-90">{shown.result === "invalid" ? shown.message : <>{shown.attendeeName} · {shown.tierName}{shown.quantity && shown.quantity > 1 ? ` (admits ${shown.quantity})` : ""}{shown.result === "duplicate" && shown.checkedAt ? ` · scanned ${time(shown.checkedAt)}` : ""}</>}</p>
+                  <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="font-display text-lg font-semibold leading-tight sm:text-[24px]">{tone.title}</h2><span className="whitespace-nowrap font-mono text-sm font-semibold">{shown.ticketCode}</span></div>
+                  <p className="mt-1 text-[15px] opacity-90 sm:text-[17px]">{shown.result === "invalid" ? shown.message : <>{shown.attendeeName} · {shown.tierName}{shown.quantity && shown.quantity > 1 ? ` (admits ${shown.quantity})` : ""}{shown.result === "duplicate" && shown.checkedAt ? ` · scanned ${time(shown.checkedAt)}` : ""}</>}</p>
                 </div>
               </div>
             ) : <div className="rounded-3xl border border-line bg-white px-6 py-5 text-ink-soft">Ready. Scan a QR pass or enter a ticket ID to validate entry.</div>}
 
-            <div className="card p-6">
-              <div className="flex items-center justify-between"><h2 className="text-[26px] font-semibold text-ink">Recent Gate Scans</h2><button onClick={simulateDup} className="text-sm font-semibold text-brand">Simulate Duplicate Scan</button></div>
+            <div className="card p-4 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-semibold text-ink sm:text-[26px]">Recent Gate Scans</h2><button onClick={simulateDup} className="text-sm font-semibold text-brand">Simulate Duplicate Scan</button></div>
               {log.length === 0 ? <p className="mt-6 text-sm text-ink-muted">No scans yet for this event.</p> : (
                 <ul className="mt-4">
                   {log.map((s, i) => (

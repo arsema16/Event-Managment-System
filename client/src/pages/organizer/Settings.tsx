@@ -47,11 +47,11 @@ export default function Settings() {
     <>
       {header}
       {msg && <Toast tone={msg.tone}>{msg.text}</Toast>}
-      <div className="grid grid-cols-[1fr_302px] items-start gap-6">
-        <div className="card p-8">
-          <h2 className="text-2xl font-semibold text-ink">Collective Profile & Payouts</h2>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_302px]">
+        <div className="card p-4 sm:p-8">
+          <h2 className="text-xl font-semibold text-ink sm:text-2xl">Collective Profile & Payouts</h2>
           <p className="mt-1 text-sm text-ink-soft">Visible on event pages and used for ETB settlements.</p>
-          <div className="mt-7 grid grid-cols-2 gap-5">
+          <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div><label className="label">Organization Name</label><input className="field" value={p.orgName || ""} onChange={(e) => set({ orgName: e.target.value })} /></div>
             <div><label className="label">Support Email</label><input className="field cursor-not-allowed !bg-gray-100 text-ink-muted" readOnly value={p.email} title="Your account email" /></div>
             <div><label className="label">Telebirr / CBE Birr Number</label><input className="field" value={p.phone || ""} onChange={(e) => set({ phone: e.target.value })} placeholder="+251 9XX XXX XXX" /></div>

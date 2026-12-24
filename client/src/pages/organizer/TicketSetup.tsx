@@ -87,7 +87,7 @@ export default function TicketSetup() {
       {header}
       {msg && <Toast tone="ok">{msg}</Toast>}
       {err && <div className="mb-6"><ErrorBox>{err}</ErrorBox></div>}
-      <div className="grid grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <div className="card p-6">
           <div className="text-sm text-ink-soft">Selected Event</div>
           <div className="relative mt-1">
@@ -101,45 +101,49 @@ export default function TicketSetup() {
       </div>
 
       <div className="card mt-6 overflow-hidden">
-        <div className="flex items-start justify-between p-6"><div><h2 className="text-2xl font-semibold text-ink">Ticket Tiers</h2><p className="mt-1 text-sm text-ink-soft">Pause or resume individual tiers in real time.</p></div>
-          <Button size="sm" onClick={() => { setFormErr(""); setTierForm({ name: "", price: "", capacity: "", active: true }); }}>+ Add Tier</Button></div>
+        <div className="flex flex-wrap items-start justify-between gap-3 p-4 sm:p-6">
+          <div><h2 className="text-xl font-semibold text-ink sm:text-2xl">Ticket Tiers</h2><p className="mt-1 text-sm text-ink-soft">Pause or resume individual tiers in real time.</p></div>
+          <Button size="sm" onClick={() => { setFormErr(""); setTierForm({ name: "", price: "", capacity: "", active: true }); }}>+ Add Tier</Button>
+        </div>
         {busy && tiers.length === 0 ? <Spinner /> : tiers.length === 0 ? <p className="border-t border-line p-6 text-sm text-ink-muted">No tiers yet. Add your first tier to start selling.</p> : (
-          <table className="w-full border-t border-line">
-            <thead className="bg-surface-alt"><tr><th className="th">Tier Name</th><th className="th">Price</th><th className="th">Sold / Cap</th><th className="th">Status</th><th className="th text-right">Action</th></tr></thead>
-            <tbody className="divide-y divide-line">
-              {[...tiers].sort((a, b) => a.price - b.price).map((t) => {
-                const out = t.sold >= t.capacity;
-                return (
-                  <tr key={t.id}>
-                    <td className="td font-medium">{t.name}</td><td className="td">{formatETB(t.price)}</td><td className="td">{t.sold} / {t.capacity}</td>
-                    <td className="td">{out ? <Badge>Sold Out</Badge> : t.active ? <Badge tone="ok">On Sale</Badge> : <Badge tone="warn">Paused</Badge>}</td>
-                    <td className="td text-right">
-                      {out ? <span className="text-ink-soft">Closed</span> : (
-                        <div className="flex justify-end gap-2">
-                          <button onClick={() => { setFormErr(""); setTierForm({ id: t.id, name: t.name, price: String(t.price), capacity: String(t.capacity), active: t.active }); }} className="rounded-xl px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft">Edit</button>
-                          <button onClick={() => act(() => API.patch(`/organizer/tiers/${t.id}/pause`, { active: !t.active }))} className="rounded-xl border border-line bg-white px-4 py-1.5 text-sm font-medium text-ink hover:bg-surface-alt">{t.active ? "Pause" : "Resume"}</button>
-                        </div>)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full border-t border-line">
+              <thead className="bg-surface-alt"><tr><th className="th">Tier Name</th><th className="th">Price</th><th className="th">Sold / Cap</th><th className="th">Status</th><th className="th text-right">Action</th></tr></thead>
+              <tbody className="divide-y divide-line">
+                {[...tiers].sort((a, b) => a.price - b.price).map((t) => {
+                  const out = t.sold >= t.capacity;
+                  return (
+                    <tr key={t.id}>
+                      <td className="td font-medium">{t.name}</td><td className="td whitespace-nowrap">{formatETB(t.price)}</td><td className="td whitespace-nowrap">{t.sold} / {t.capacity}</td>
+                      <td className="td">{out ? <Badge>Sold Out</Badge> : t.active ? <Badge tone="ok">On Sale</Badge> : <Badge tone="warn">Paused</Badge>}</td>
+                      <td className="td text-right">
+                        {out ? <span className="text-ink-soft">Closed</span> : (
+                          <div className="flex justify-end gap-2">
+                            <button onClick={() => { setFormErr(""); setTierForm({ id: t.id, name: t.name, price: String(t.price), capacity: String(t.capacity), active: t.active }); }} className="rounded-xl px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft">Edit</button>
+                            <button onClick={() => act(() => API.patch(`/organizer/tiers/${t.id}/pause`, { active: !t.active }))} className="rounded-xl border border-line bg-white px-4 py-1.5 text-sm font-medium text-ink hover:bg-surface-alt">{t.active ? "Pause" : "Resume"}</button>
+                          </div>)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
-      <div className="card mt-6 p-6">
-        <div className="flex items-start justify-between">
-          <div><h2 className="text-2xl font-semibold text-ink">Promo & Partner Codes</h2><p className="mt-1 text-sm text-ink-soft">Track redemptions for influencer and community discounts.</p></div>
-          <div className="flex gap-2">
+      <div className="card mt-6 p-4 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><h2 className="text-xl font-semibold text-ink sm:text-2xl">Promo & Partner Codes</h2><p className="mt-1 text-sm text-ink-soft">Track redemptions for influencer and community discounts.</p></div>
+          <div className="flex flex-wrap gap-2">
             <Button variant="ghost" size="sm" onClick={() => { setFormErr(""); setPromoForm({ code: "", kind: "percent", value: "", tierName: "", maxUses: "50" }); }}>+ New Code</Button>
             {promos[0] && <Button variant="ghost" size="sm" onClick={() => copy(promos[0].code)}>Copy {promos[0].code}</Button>}
           </div>
         </div>
         {promos.length === 0 ? <p className="mt-6 text-sm text-ink-muted">No promo codes for this event yet.</p> : (
-          <div className="mt-6 grid grid-cols-2 gap-5">
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
             {promos.map((p) => (
-              <div key={p.id} className="flex items-center justify-between rounded-2xl border border-line bg-surface-alt px-5 py-4">
+              <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-alt px-5 py-4">
                 <div><div className="font-mono text-[15px] font-semibold text-ink">{p.code}</div><div className="mt-0.5 text-sm text-ink-soft">{promoText(p)}</div></div>
                 <div className="flex items-center gap-3">
                   <button onClick={() => copy(p.code)} className="text-xs font-medium text-brand">Copy</button>

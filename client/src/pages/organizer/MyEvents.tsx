@@ -47,29 +47,29 @@ export default function MyEvents() {
       {msg && <Toast tone={msg.tone}>{msg.text}</Toast>}
       {loading ? <Spinner /> : (
         <>
-          <div className="grid grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
             <Stat label="Published Events" value={published} hint="Live on MELA Discovery" hintTone="ok" />
             <Stat label="Drafts in Progress" value={drafts} hint="Ready for review & launch" />
             <Stat label="Active Capacity Sold" value={`${activeCapacity ? Math.round((activeSold / activeCapacity) * 1000) / 10 : 0}%`} hint={`${activeSold.toLocaleString("en-US")} / ${activeCapacity.toLocaleString("en-US")} total seats`} />
           </div>
-          <div className="mt-8 flex items-center justify-between gap-4">
+          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <Pills options={options} value={tab} onChange={setTab} />
-            <div className="relative w-[380px]"><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events or venues..." className="field !bg-white pl-11" /></div>
+            <div className="relative w-full sm:w-[380px]"><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events or venues..." className="field !bg-white pl-11" /></div>
           </div>
           <div className="mt-6 space-y-5">
             {shown.length === 0 && <Empty>{events.length === 0 ? <>You have no events yet. <Link to="/organizer/events/new" className="font-semibold text-brand">Create your first event</Link></> : "No events match your filters."}</Empty>}
             {shown.map((e) => {
               const draft = e.status === "draft";
               return (
-                <div key={e.id} className="card flex items-center gap-6 p-6">
-                  <img src={coverFor(e.id, e.imageUrl)} alt="" className="h-[78px] w-[110px] shrink-0 rounded-xl object-cover" />
+                <div key={e.id} className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
+                  <img src={coverFor(e.id, e.imageUrl)} alt="" className="h-[160px] w-full rounded-xl object-cover sm:h-[78px] sm:w-[110px] sm:shrink-0" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={toneFor(statusLabel(e.status))} className="!px-3 !py-0.5">{statusLabel(e.status)}</Badge>
                       <span className="font-mono text-sm text-ink-soft">{formatDayTime(e.date)}</span>
                       <span className="text-sm text-ink-soft">· {e.location}{e.city && !e.location.includes(e.city) ? `, ${e.city}` : ""}</span>
                     </div>
-                    <h3 className="mt-1.5 truncate text-[22px] font-semibold text-ink">{e.title}</h3>
+                    <h3 className="mt-1.5 truncate text-lg font-semibold text-ink sm:text-[22px]">{e.title}</h3>
                     <div className="mt-1 text-sm text-ink-soft">
                       {draft ? `${e.sold} / ${e.capacity} capacity · ${e.tiersCount} ticket tiers configured` : <>{e.sold} / {e.capacity} tickets sold · <b className="font-semibold text-ink">{formatETB(e.revenue)}</b> gross</>}
                     </div>
@@ -80,7 +80,7 @@ export default function MyEvents() {
                       </div>
                     )}
                   </div>
-                  <div className="flex shrink-0 gap-2.5">
+                  <div className="flex flex-wrap shrink-0 gap-2.5">
                     {draft ? (<>
                       <Link to={`/organizer/events/${e.id}/edit`}><Button variant="ghost" size="sm">Edit Draft</Button></Link>
                       <Button size="sm" disabled={busy === e.id} onClick={() => publish(e.id)}>{busy === e.id ? "Publishing…" : "Publish Now"}</Button>

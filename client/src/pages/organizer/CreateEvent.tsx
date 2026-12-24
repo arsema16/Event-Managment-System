@@ -96,17 +96,17 @@ export default function CreateEvent() {
           <div><span className="font-semibold">Admin requested changes:</span> {adminNote}<br /><span className="mt-1 block text-warn/80">Make your updates below and click "Resubmit for Review".</span></div>
         </div>
       )}
-      <div className="grid grid-cols-[1fr_302px] items-start gap-6">
-        <div className="card p-8">
-          <h2 className="text-2xl font-semibold text-ink">Event Details</h2>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_302px]">
+        <div className="card p-4 sm:p-8">
+          <h2 className="text-xl font-semibold text-ink sm:text-2xl">Event Details</h2>
           <p className="mt-1 text-sm text-ink-soft">This information appears on your public MELA event page.</p>
           <div className="mt-7 space-y-5">
             <div><label className="label">Event Title</label><input className="field" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Ethio-Jazz Night at Ghion Hotel" /></div>
-            <div className="grid grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div><label className="label">Start Date & Time</label><input type="datetime-local" className="field" value={start} onChange={(e) => setStart(e.target.value)} /></div>
               <div><label className="label">Venue & City</label><input className="field" value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="National Theatre, Addis Ababa" /></div>
             </div>
-            <div className="grid grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div><label className="label">Category</label><select className="field" value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></div>
               <div><label className="label">Total Capacity</label><input type="number" min={0} className="field" value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder="350" /></div>
             </div>
@@ -131,17 +131,20 @@ export default function CreateEvent() {
               </div>
               <div className="mt-4 space-y-3">
                 {tiers.map((t) => (
-                  <div key={t.key} className="grid grid-cols-[1fr_1fr_1fr_28px] items-center gap-3">
-                    <input className="field" aria-label="Tier name" placeholder="Tier name" value={t.name} onChange={(e) => setTier(t.key, { name: e.target.value })} />
-                    <input className="field" aria-label="Tier capacity" type="number" min={1} placeholder="Capacity" value={t.capacity} onChange={(e) => setTier(t.key, { capacity: e.target.value })} />
-                    <div className="relative"><input className="field pr-14" aria-label="Tier price" type="number" min={0} placeholder="Price" value={t.price} onChange={(e) => setTier(t.key, { price: e.target.value })} /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-ink-muted">ETB</span></div>
+                  <div key={t.key} className="grid grid-cols-[1fr_28px] items-start gap-3 sm:grid-cols-[1fr_1fr_1fr_28px] sm:items-center">
+                    <input className="field sm:col-auto col-span-1" aria-label="Tier name" placeholder="Tier name" value={t.name} onChange={(e) => setTier(t.key, { name: e.target.value })} />
+                    <input className="field hidden sm:block" aria-label="Tier capacity" type="number" min={1} placeholder="Capacity" value={t.capacity} onChange={(e) => setTier(t.key, { capacity: e.target.value })} />
+                    <div className="relative hidden sm:block"><input className="field pr-14" aria-label="Tier price" type="number" min={0} placeholder="Price" value={t.price} onChange={(e) => setTier(t.key, { price: e.target.value })} /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-ink-muted">ETB</span></div>
                     <button type="button" aria-label="Remove tier" disabled={tiers.length === 1} onClick={() => setTiers((ts) => ts.filter((x) => x.key !== t.key))} className="text-ink-muted hover:text-bad disabled:opacity-30" title={t.sold ? "Tiers with sales are deactivated, not deleted" : "Remove"}><X size={18} /></button>
+                    {/* Mobile-only second row for capacity + price */}
+                    <input className="field sm:hidden" aria-label="Tier capacity" type="number" min={1} placeholder="Capacity" value={t.capacity} onChange={(e) => setTier(t.key, { capacity: e.target.value })} />
+                    <div className="relative sm:hidden"><input className="field pr-14" aria-label="Tier price" type="number" min={0} placeholder="Price" value={t.price} onChange={(e) => setTier(t.key, { price: e.target.value })} /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-ink-muted">ETB</span></div>
                   </div>
                 ))}
               </div>
             </div>
           </div>
-          <div className="mt-8 flex justify-end gap-3 border-t border-line pt-6">
+          <div className="mt-8 flex flex-wrap justify-end gap-3 border-t border-line pt-6">
             <Button variant="ghost" disabled={!!saving} onClick={() => save(false)}>{saving === "draft" ? "Saving…" : "Save Draft"}</Button>
             <Button disabled={!!saving} onClick={() => save(true)}>{saving === "publish" ? "Submitting…" : status === "changes_requested" ? "Resubmit for Review" : "Publish Event"}</Button>
           </div>

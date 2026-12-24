@@ -65,40 +65,42 @@ export default function Attendees() {
       {header}
       {msg && <Toast tone="ok">{msg}</Toast>}
       {err && <div className="mb-6"><ErrorBox>{err}</ErrorBox></div>}
-      <div className="grid grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <div className="card p-6"><div className="text-sm text-ink-soft">Total Registered</div><div className="mt-2 font-display text-3xl font-bold">{s?.total ?? "–"}</div><div className="relative mt-1 truncate text-sm text-ink-soft" title="Click to switch event">{event.title.split(":")[0]} <span className="text-brand">▾</span><EventSelect events={events} value={event.id} onChange={(id) => { select(id); setTier(""); }} className="!absolute !inset-0 !h-full !w-full cursor-pointer !border-0 !bg-transparent !p-0 opacity-0" /></div></div>
         <div className="card p-6"><div className="text-sm text-ink-soft">Checked In</div><div className="mt-2 font-display text-3xl font-bold text-ok">{s?.checkedIn ?? "–"}</div><div className="mt-1 text-sm text-ink-soft">{s?.arrivalRate ?? 0}% arrival rate</div></div>
         <div className="card p-6"><div className="text-sm text-ink-soft">Pending Arrival</div><div className="mt-2 font-display text-3xl font-bold">{s?.pending ?? "–"}</div><div className="mt-1 text-sm text-ink-soft">{event.gate} open</div></div>
       </div>
-      <div className="mt-8 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="mt-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-wrap items-center gap-3">
           <Pills<Filter> options={[{ id: "all", label: "All Guests" }, { id: "checked-in", label: "Checked In" }, { id: "pending", label: "Pending" }]} value={filter} onChange={setFilter} />
           {data && data.tiers.length > 1 && <select aria-label="Filter by tier" className="field !w-auto !py-2 text-sm" value={tier} onChange={(e) => setTier(e.target.value)}><option value="">All tiers</option>{data.tiers.map((t) => <option key={t}>{t}</option>)}</select>}
         </div>
-        <div className="relative w-[380px]"><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or ticket ID..." className="field !bg-white pl-11" /></div>
+        <div className="relative w-full md:w-[380px]"><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or ticket ID..." className="field !bg-white pl-11" /></div>
       </div>
       <div className="card mt-6 overflow-hidden">
         {busy && !data ? <Spinner /> : !data || data.attendees.length === 0 ? <p className="p-10 text-center text-ink-muted">{q || tier || filter !== "all" ? "No guests match your filters." : "No tickets have been sold for this event yet."}</p> : (
-          <table className="w-full">
-            <thead className="bg-surface-alt"><tr><th className="th">Attendee</th><th className="th">Ticket ID</th><th className="th">Tier</th><th className="th">Paid</th><th className="th">Status</th><th className="th text-right">Check-In</th></tr></thead>
-            <tbody className="divide-y divide-line">
-              {data.attendees.map((r) => {
-                const done = r.status === "checked-in";
-                return (
-                  <tr key={r.id}>
-                    <td className="td"><div className="font-medium">{r.name}</div><div className="text-ink-soft">{r.email}</div></td>
-                    <td className="td font-mono font-medium">{r.ticketCode}</td>
-                    <td className="td">{r.quantity} × {r.ticketType}</td>
-                    <td className="td">{formatETB(r.paid)}</td>
-                    <td className="td"><Badge tone={done ? "ok" : "warn"}>{done ? "Checked In" : "Pending"}</Badge></td>
-                    <td className="td text-right">{done
-                      ? <button onClick={() => toggle(r)} className="rounded-xl border border-line bg-white px-4 py-1.5 text-sm font-medium hover:bg-surface-alt">Undo</button>
-                      : <button onClick={() => toggle(r)} className="rounded-xl bg-brand px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">Check In</button>}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-surface-alt"><tr><th className="th">Attendee</th><th className="th">Ticket ID</th><th className="th">Tier</th><th className="th">Paid</th><th className="th">Status</th><th className="th text-right">Check-In</th></tr></thead>
+              <tbody className="divide-y divide-line">
+                {data.attendees.map((r) => {
+                  const done = r.status === "checked-in";
+                  return (
+                    <tr key={r.id}>
+                      <td className="td"><div className="font-medium">{r.name}</div><div className="text-ink-soft">{r.email}</div></td>
+                      <td className="td whitespace-nowrap font-mono font-medium">{r.ticketCode}</td>
+                      <td className="td whitespace-nowrap">{r.quantity} × {r.ticketType}</td>
+                      <td className="td whitespace-nowrap">{formatETB(r.paid)}</td>
+                      <td className="td"><Badge tone={done ? "ok" : "warn"}>{done ? "Checked In" : "Pending"}</Badge></td>
+                      <td className="td text-right">{done
+                        ? <button onClick={() => toggle(r)} className="rounded-xl border border-line bg-white px-4 py-1.5 text-sm font-medium hover:bg-surface-alt">Undo</button>
+                        : <button onClick={() => toggle(r)} className="rounded-xl bg-brand px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">Check In</button>}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </>
