@@ -34,7 +34,7 @@ export default function UpcomingEvents() {
     <>
       <AttendeeHeader title="Upcoming Events" subtitle="Your chronological schedule, venue doors times, and quick QR passes." />
       <State loading={loading} error={error}>
-        <section className="card rounded-[20px] p-6">
+        <section className="card rounded-[20px] p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <span className="text-[15px] text-ink-soft">{rows.length} confirmed booking{rows.length === 1 ? "" : "s"}</span>
             <Button variant="ghost" size="sm" disabled={!rows.length} onClick={() => syncAll(rows)}><CalendarPlus size={18} />Sync All to Calendar</Button>
@@ -46,20 +46,22 @@ export default function UpcomingEvents() {
               {rows.map(({ event: e, ticketCode }, i) => {
                 const d = new Date(e.date); const soon = inDays(e.date);
                 return (
-                  <li key={e.id} className={`flex flex-wrap items-center gap-4 py-5 ${i > 0 ? "border-t border-line" : ""}`}>
+                  <li key={e.id} className={`flex flex-wrap items-center gap-3 py-5 ${i > 0 ? "border-t border-line" : ""}`}>
                     <div className={`grid h-[56px] w-[56px] shrink-0 place-items-center rounded-xl border leading-none ${i === 0 ? "border-brand-soft bg-brand-soft text-brand-dark" : "border-line bg-surface-alt text-ink"}`}>
                       <div className="-mb-3 text-[12px] font-semibold uppercase">{d.toLocaleDateString("en-US", { month: "short" })}</div>
                       <div className="font-display text-[24px] font-semibold">{String(d.getDate()).padStart(2, "0")}</div>
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className="font-display text-[19px] font-semibold text-ink">{e.title}</span>
+                        <span className="font-display text-[17px] font-semibold text-ink sm:text-[19px]">{e.title}</span>
                         {soon && <span className="rounded-full bg-warn-soft px-3 py-0.5 text-[13px] font-semibold text-warn">{soon}</span>}
                       </div>
-                      <div className="text-[15px] text-ink-soft">{e.doorsOpen ? `Doors ${e.doorsOpen} · ` : ""}Show {time(e.date)} · {e.location.includes(e.city) ? e.location : `${e.location}, ${e.city}`}</div>
+                      <div className="text-[13px] text-ink-soft sm:text-[15px]">{e.doorsOpen ? `Doors ${e.doorsOpen} · ` : ""}Show {time(e.date)} · {e.location.includes(e.city) ? e.location : `${e.location}, ${e.city}`}</div>
                     </div>
-                    <Link to={`/events/${e.id}`} className="rounded-xl border border-line bg-white px-4 py-2.5 text-[15px] font-semibold text-ink hover:bg-surface-alt">Details</Link>
-                    <Link to={`/tickets/${ticketCode}`} className="rounded-xl bg-brand px-4 py-2.5 text-[15px] font-semibold text-white hover:bg-brand-dark">QR Pass</Link>
+                    <div className="flex w-full gap-2 sm:w-auto sm:gap-3">
+                    <Link to={`/events/${e.id}`} className="flex-1 rounded-xl border border-line bg-white px-4 py-2.5 text-center text-[15px] font-semibold text-ink hover:bg-surface-alt sm:flex-none">Details</Link>
+                    <Link to={`/tickets/${ticketCode}`} className="flex-1 rounded-xl bg-brand px-4 py-2.5 text-center text-[15px] font-semibold text-white hover:bg-brand-dark sm:flex-none">QR Pass</Link>
+                    </div>
                   </li>
                 );
               })}

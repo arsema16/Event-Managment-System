@@ -70,9 +70,9 @@ export default function ProfileSettings() {
       <AttendeeHeader title="Profile Settings" subtitle="Manage your attendee identity, Telebirr phone, and ticket alerts." />
       <State loading={loading || !f} error={error}>
         {f && (
-          <div className="max-w-[672px] space-y-6">
-            <section className="card rounded-[20px] p-6">
-              <div className="flex items-center gap-5 border-b border-line pb-6">
+          <div className="max-w-full space-y-6 sm:max-w-[672px]">
+            <section className="card rounded-[20px] p-4 sm:p-6">
+              <div className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-center sm:gap-5">
                 <button type="button" onClick={() => file.current?.click()} className="group relative" aria-label="Change photo">
                   <Avatar name={f.name} src={f.avatarUrl} size={64} />
                   <span className="absolute inset-0 grid place-items-center rounded-full bg-black/40 text-white opacity-0 transition group-hover:opacity-100"><Camera size={18} /></span>
@@ -83,7 +83,7 @@ export default function ProfileSettings() {
                   <div className="text-[15px] text-ink-soft">Update your attendee identity, contact info, and ticket alerts.</div>
                 </div>
               </div>
-              <div className="mt-6 grid gap-x-5 gap-y-5 md:grid-cols-2">
+              <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2">
                 <div><label className="label">Full Name</label><input className="field" value={f.name} onChange={(e) => setEdits({ ...f, name: e.target.value })} /></div>
                 <div><label className="label">Email</label><input className="field" value={f.email} readOnly /></div>
                 <div><label className="label">Phone (Telebirr / SMS Alerts)</label><input className="field" value={f.phone} onChange={(e) => setEdits({ ...f, phone: e.target.value })} placeholder="+251 9xx xxx xxx" /></div>
@@ -102,14 +102,14 @@ export default function ProfileSettings() {
                 <Check2 on={f.prefs.lowStock} onChange={(v) => setEdits({ ...f, prefs: { ...f.prefs, lowStock: v } })}>Notify me when saved events have fewer than 20 tickets left</Check2>
               </div>
               {msg && <div className={`mt-4 text-sm ${msg.ok ? "text-ok" : "text-bad"}`}>{msg.text}</div>}
-              <div className="mt-6 flex gap-3">
+              <div className="mt-6 flex flex-wrap gap-3">
                 <Button onClick={save} disabled={saving} size="lg" className="!py-3.5">{saving ? "Saving…" : "Save Changes"}</Button>
                 <Button variant="ghost" size="lg" className="!py-3.5" onClick={() => { logout(); nav("/login"); }}>Sign Out</Button>
               </div>
             </section>
-            <section className="card rounded-[20px] p-6">
+            <section className="card rounded-[20px] p-4 sm:p-6">
               <h3 className="font-display text-xl font-semibold">Change Password</h3>
-              <div className="mt-4 grid gap-4 md:grid-cols-3">
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div><label className="label">Current password</label><input type="password" className="field" value={pw.cur} onChange={(e) => setPw({ ...pw, cur: e.target.value })} /></div>
                 <div><label className="label">New password</label><input type="password" className="field" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></div>
                 <div><label className="label">Confirm new password</label><input type="password" className="field" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} /></div>

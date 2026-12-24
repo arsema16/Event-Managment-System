@@ -27,9 +27,9 @@ export default function MyTickets() {
     <>
       <AttendeeHeader title="My Digital Tickets" subtitle="Access your MELA QR passes and ETB order receipts anytime." />
       <State loading={loading} error={error}>
-        <div className="card flex flex-wrap items-center justify-between gap-4 rounded-[20px] p-6">
+        <div className="card flex flex-wrap items-center justify-between gap-4 rounded-[20px] p-4 sm:p-6">
           <span className="text-[15px] text-ink-soft">{c?.orders ?? 0} orders · {c?.passes ?? 0} passes</span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {pills.map((p) => (
               <button key={p.id} onClick={() => setF(p.id)} className={`rounded-xl border px-4 py-2 text-[15px] font-medium ${f === p.id ? "border-brand-soft bg-brand-soft text-brand-dark" : "border-line bg-white text-ink-soft hover:bg-surface-alt"}`}>{p.label}</button>
             ))}
@@ -38,11 +38,11 @@ export default function MyTickets() {
         {list.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-dashed border-line bg-white p-10 text-center text-ink-muted">No tickets here yet. <Link to="/events" className="text-brand">Explore events</Link></div>
         ) : (
-          <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
             {list.map((t) => {
               const b = badge(t);
               return (
-                <div key={t.id} className="card rounded-[20px] p-6">
+                <div key={t.id} className="card rounded-[20px] p-4 sm:p-6">
                   <div className="flex items-center gap-4">
                     <img src={coverFor(t.event.id, t.event.imageUrl)} alt="" className="h-[63px] w-[63px] shrink-0 rounded-xl object-cover" />
                     <div className="min-w-0">
@@ -51,9 +51,9 @@ export default function MyTickets() {
                       <div className="text-[14px] text-ink-soft">{formatEventDate(t.event.date)} · {t.event.location}</div>
                     </div>
                   </div>
-                  <div className="mt-4 flex items-center justify-between rounded-xl border border-line bg-surface-alt px-4 py-3 text-[15px]">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-alt px-4 py-3 text-[15px]">
                     <span>{t.quantity} × {t.tier}</span>
-                    <span className="font-mono text-[14px]">{formatETB(t.totalAmount)} · {t.ticketCode}</span>
+                    <span className="font-mono text-[13px] sm:text-[14px]">{formatETB(t.totalAmount)} · {t.ticketCode}</span>
                   </div>
                   <div className="mt-4 flex gap-3">
                     {t.active ? (

@@ -25,8 +25,8 @@ export default function BookingHistory() {
   return (
     <>
       <AttendeeHeader title="Booking History" subtitle="Review past purchases, ETB receipts, and payment statuses." cta={{ to: "/events", label: "Book New Event" }} />
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="relative w-full max-w-[448px]">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="relative w-full max-w-full sm:max-w-[448px]">
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by booking ID or event name..." className="h-[45px] w-full rounded-xl border border-line bg-white pl-11 pr-4 text-[15px] outline-none placeholder:text-ink-soft focus:border-brand" />
         </div>
@@ -40,6 +40,7 @@ export default function BookingHistory() {
       </div>
       <State loading={loading} error={error}>
         <div className="card overflow-hidden rounded-[20px]">
+          <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-surface-alt"><tr>
               {["Booking Ref", "Event", "Purchase Date", "Qty", "Amount Paid", "Status", "Actions"].map((h, i) => (
@@ -67,6 +68,7 @@ export default function BookingHistory() {
               {rows.length === 0 && <tr><td colSpan={7} className="py-12 text-center text-ink-muted">No bookings match your search.</td></tr>}
             </tbody>
           </table>
+          </div>
         </div>
       </State>
       {sel && (

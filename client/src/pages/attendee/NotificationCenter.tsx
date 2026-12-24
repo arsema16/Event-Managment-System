@@ -41,12 +41,12 @@ export default function NotificationCenter() {
   ];
   return (
     <>
-      <div className="flex items-start justify-between border-b border-line pb-6">
+      <div className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="font-display text-[40px] font-bold leading-tight text-ink">Notification Center</h1>
-          <p className="mt-1 text-[17px] text-ink-soft">Real-time updates across bookings, organizer sales, and platform approvals.</p>
+          <h1 className="font-display text-[28px] font-bold leading-tight text-ink sm:text-[40px]">Notification Center</h1>
+          <p className="mt-1 text-[15px] text-ink-soft sm:text-[17px]">Real-time updates across bookings, organizer sales, and platform approvals.</p>
         </div>
-        <button onClick={markAll} className="mt-2 inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-[15px] font-medium text-ink hover:bg-surface-alt"><CheckCheck size={18} />Mark all as read</button>
+        <button onClick={markAll} className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-[15px] font-medium text-ink hover:bg-surface-alt sm:mt-2"><CheckCheck size={18} />Mark all as read</button>
       </div>
       <div className="mt-6 flex flex-wrap gap-2">
         {pills.map((p) => (

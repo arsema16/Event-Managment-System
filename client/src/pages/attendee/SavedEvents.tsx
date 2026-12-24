@@ -27,10 +27,10 @@ export default function SavedEvents() {
         {events.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-dashed border-line bg-white p-10 text-center text-ink-muted">Nothing saved yet. Tap the heart on any event to bookmark it.</div>
         ) : (
-          <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
             {events.map((e) => (
-              <div key={e.id} className="card flex min-h-[160px] overflow-hidden rounded-[20px]">
-                <img src={coverFor(e.id, e.imageUrl)} alt="" className="w-[160px] shrink-0 self-stretch object-cover" />
+              <div key={e.id} className="card flex min-h-[140px] overflow-hidden rounded-[20px]">
+                <img src={coverFor(e.id, e.imageUrl)} alt="" className="w-[100px] shrink-0 self-stretch object-cover sm:w-[140px] md:w-[160px]" />
                 <div className="flex min-w-0 flex-1 flex-col px-4 py-4">
                   <div className="font-mono text-[14px] text-brand">{new Date(e.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "2-digit" })} · {formatETB(e.price)}</div>
                   <div className="mt-1 font-display text-[19px] font-semibold leading-snug text-ink">{e.title}</div>

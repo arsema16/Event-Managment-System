@@ -29,9 +29,9 @@ export default function Following() {
         {orgs.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-dashed border-line bg-white p-10 text-center text-ink-muted">You are not following anyone yet. Open an event and choose "Follow Organizer" to see their events here.</div>
         ) : (
-          <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
             {orgs.map((o) => (
-              <div key={o.id} className="card rounded-[20px] p-5">
+              <div key={o.id} className="card rounded-[20px] p-4 sm:p-5">
                 <div className="flex items-start gap-3">
                   <Avatar name={o.name} src={o.avatarUrl} size={48} />
                   <div className="min-w-0 flex-1">
