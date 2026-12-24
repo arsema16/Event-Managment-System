@@ -36,10 +36,7 @@ export default function UpcomingEvents() {
       <State loading={loading} error={error}>
         <section className="card rounded-[20px] p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="font-display text-[26px] font-semibold text-ink">Upcoming Schedule ({rows.length} Events)</h2>
-              <p className="mt-1 text-[15px] text-ink-soft">Chronological itinerary for your confirmed MELA bookings.</p>
-            </div>
+            <span className="text-[15px] text-ink-soft">{rows.length} confirmed booking{rows.length === 1 ? "" : "s"}</span>
             <Button variant="ghost" size="sm" disabled={!rows.length} onClick={() => syncAll(rows)}><CalendarPlus size={18} />Sync All to Calendar</Button>
           </div>
           {rows.length === 0 ? (
