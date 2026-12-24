@@ -24,6 +24,7 @@ export default function CreateEvent() {
   const [saving, setSaving] = useState<"" | "draft" | "publish">("");
   const [msg, setMsg] = useState<Msg | null>((loc.state as { msg?: Msg } | null)?.msg || null);
   const [status, setStatus] = useState("draft");
+  const [adminNote, setAdminNote] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
   const [start, setStart] = useState("");
@@ -38,7 +39,7 @@ export default function CreateEvent() {
     if (!id) return;
     API.get(`/organizer/events/${id}`).then(({ data: e }) => {
       setTitle(e.title); setStart(toLocalInput(new Date(e.date))); setVenue(e.city && !e.location.includes(e.city) ? `${e.location}, ${e.city}` : e.location);
-      setCategory(e.category); setCapacity(String(e.capacity || "")); setDescription(e.description || ""); setImageUrl(e.imageUrl); setStatus(e.status);
+      setCategory(e.category); setCapacity(String(e.capacity || "")); setDescription(e.description || ""); setImageUrl(e.imageUrl); setStatus(e.status); setAdminNote(e.adminNote ?? null);
       setTiers((e.tiers || []).map((t: ApiTier) => ({ key: t.id, id: t.id, name: t.name, capacity: String(t.capacity), price: String(t.price), sold: t.sold })));
     }).catch((e) => setLoadErr(apiError(e, "Could not load this event."))).finally(() => setLoading(false));
   }, [id]);
@@ -89,6 +90,12 @@ export default function CreateEvent() {
       <PageHeader title={editing ? "Edit Event" : "Create Event"} subtitle="Configure event details, cover artwork, venue location, and ETB ticket tiers."
         actions={<Link to="/organizer/events"><Button variant="ghost" size="sm" className="!py-3">Back to My Events</Button></Link>} />
       {msg && <Toast tone={msg.tone}>{msg.text}</Toast>}
+      {editing && status === "changes_requested" && adminNote && (
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-warn bg-warn-soft px-5 py-4 text-sm text-warn">
+          <span className="mt-0.5 shrink-0 text-lg font-bold">!</span>
+          <div><span className="font-semibold">Admin requested changes:</span> {adminNote}<br /><span className="mt-1 block text-warn/80">Make your updates below and click "Resubmit for Review".</span></div>
+        </div>
+      )}
       <div className="grid grid-cols-[1fr_302px] items-start gap-6">
         <div className="card p-8">
           <h2 className="text-2xl font-semibold text-ink">Event Details</h2>
@@ -136,7 +143,7 @@ export default function CreateEvent() {
           </div>
           <div className="mt-8 flex justify-end gap-3 border-t border-line pt-6">
             <Button variant="ghost" disabled={!!saving} onClick={() => save(false)}>{saving === "draft" ? "Saving…" : "Save Draft"}</Button>
-            <Button disabled={!!saving} onClick={() => save(true)}>{saving === "publish" ? "Publishing…" : "Publish Event"}</Button>
+            <Button disabled={!!saving} onClick={() => save(true)}>{saving === "publish" ? "Submitting…" : status === "changes_requested" ? "Resubmit for Review" : "Publish Event"}</Button>
           </div>
         </div>
 

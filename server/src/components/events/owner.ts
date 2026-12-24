@@ -63,7 +63,13 @@ async function saveEvent(req: Request, res: Response, existing: any | null) {
     const tiersForCheck = incoming.length ? incoming : existing?.tiers || [];
     const errs = publishErrors(merged, tiersForCheck);
     if (errs.length) return res.status(400).json({ error: errs.join(". "), errors: errs });
-    status = settings.requireEventApproval === "true" ? "pending" : "approved";
+    // changes_requested always goes back to pending for re-review, never straight to approved
+    if (existing?.status === "changes_requested") {
+      status = "pending";
+      data.adminNote = null; // clear the note once resubmitted
+    } else {
+      status = settings.requireEventApproval === "true" ? "pending" : "approved";
+    }
   }
   data.status = status;
 

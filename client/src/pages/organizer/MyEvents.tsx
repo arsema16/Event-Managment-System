@@ -85,7 +85,7 @@ export default function MyEvents() {
                       <Link to={`/organizer/events/${e.id}/edit`}><Button variant="ghost" size="sm">Edit Draft</Button></Link>
                       <Button size="sm" disabled={busy === e.id} onClick={() => publish(e.id)}>{busy === e.id ? "Publishing…" : "Publish Now"}</Button>
                     </>) : (<>
-                      {e.status === "approved" ? <Link to={`/events/${e.id}`}><Button variant="ghost" size="sm">Public Page</Button></Link> : <Link to={`/organizer/events/${e.id}/edit`}><Button variant="ghost" size="sm">Edit</Button></Link>}
+                      {e.status === "approved" ? <Link to={`/events/${e.id}`}><Button variant="ghost" size="sm">Public Page</Button></Link> : <Link to={`/organizer/events/${e.id}/edit`}><Button variant={e.status === "changes_requested" ? "primary" : "ghost"} size="sm">{e.status === "changes_requested" ? "Update & Resubmit" : "Edit"}</Button></Link>}
                       <Link to={`/organizer/scanner?event=${e.id}`}><Button variant="ghost" size="sm">Gate Scanner</Button></Link>
                       <Link to={`/organizer/tickets?event=${e.id}`}><Button variant="soft" size="sm">Manage Tickets</Button></Link>
                     </>)}
