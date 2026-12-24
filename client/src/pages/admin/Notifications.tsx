@@ -42,6 +42,7 @@ export default function Notifications() {
       {data && (
         <div className="space-y-8">
           <section className="card overflow-hidden">
+            <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-surface-alt"><tr>
                 <th className="th">Template / Trigger</th><th className="th">Category</th><th className="th">Channels</th><th className="th">Delivery Status</th><th className="th text-right">Last Dispatched</th>
@@ -58,9 +59,10 @@ export default function Notifications() {
                 ))}
               </tbody>
             </table>
+            </div>
           </section>
 
-          <section className="card p-8">
+          <section className="card p-4 sm:p-6 md:p-8">
             <h2 className="font-display text-2xl font-semibold">Send Broadcast</h2>
             <p className="text-ink-soft">Push an announcement to platform users as an in-app notification.</p>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -82,7 +84,7 @@ export default function Notifications() {
             {data.broadcasts.length > 0 && (
               <div className="mt-6 divide-y divide-line border-t border-line">
                 {data.broadcasts.slice(0, 5).map((b, i) => (
-                  <div key={i} className="flex items-center justify-between py-3 text-sm">
+                  <div key={i} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm sm:items-center">
                     <div><span className="font-medium">{b.title}</span> <span className="text-ink-soft">· {b.audience} · {b.recipients} recipients</span></div>
                     <span className="text-ink-soft">{ago(b.sentAt)}</span>
                   </div>

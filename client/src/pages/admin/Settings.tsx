@@ -33,35 +33,35 @@ export default function Settings() {
     catch (e) { toast.show(apiError(e, "Something went wrong")); } finally { setBusy(false); }
   };
   return (
-    <div className="max-w-[832px]">
+    <div className="w-full max-w-3xl">
       <PageHeader title="Platform Settings" subtitle="Configure ETB fee rules, notification defaults, and administrator security policies." />
       <LoadState loading={loading} error={error} onRetry={reload} hasData={!!data} />
       {data && (
         <div className="space-y-8">
-          <section className="card p-10">
-            <h2 className="font-display text-2xl font-semibold">Platform Configuration</h2>
-            <div className="mt-4 grid gap-6 md:grid-cols-2">
+          <section className="card p-4 sm:p-6 md:p-10">
+            <h2 className="font-display text-xl font-semibold sm:text-2xl">Platform Configuration</h2>
+            <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
               <div><label className="mb-2 block text-[17px] text-ink">Platform Service Fee (%)</label>
                 <input type="number" min={0} max={100} step="0.1" className="field py-4 text-[17px]" value={fee} onChange={(e) => setFee(e.target.value)} /></div>
               <div><label className="mb-2 block text-[17px] text-ink">Default Currency</label>
                 <input disabled className="field bg-gray-100 py-4 text-[17px] text-ink-soft" value={data.currency === "ETB" ? "ETB (Ethiopian Birr)" : data.currency} readOnly /></div>
             </div>
           </section>
-          <section className="card p-10">
-            <h2 className="font-display text-2xl font-semibold">Security &amp; Moderation</h2>
+          <section className="card p-4 sm:p-6 md:p-10">
+            <h2 className="font-display text-xl font-semibold sm:text-2xl">Security &amp; Moderation</h2>
             <div className="mt-4 divide-y divide-line">
-              <div className="flex items-center justify-between gap-6 pb-4">
-                <div><div className="text-[17px]">Require Admin Approval for New Events</div><div className="text-[17px] text-ink-soft">All new organizer submissions enter moderation queue before publishing.</div></div>
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
+                <div className="min-w-0 flex-1"><div className="text-sm sm:text-[17px]">Require Admin Approval for New Events</div><div className="text-sm text-ink-soft sm:text-[17px]">All new organizer submissions enter moderation queue before publishing.</div></div>
                 <Toggle on={approval} onChange={() => setApproval(!approval)} label="Require admin approval" />
               </div>
-              <div className="flex items-center justify-between gap-6 pt-4">
-                <div><div className="text-[17px]">Enforce Two-Factor Authentication (2FA)</div><div className="text-[17px] text-ink-soft">Required for all administrator accounts accessing financial reports.</div></div>
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
+                <div className="min-w-0 flex-1"><div className="text-sm sm:text-[17px]">Enforce Two-Factor Authentication (2FA)</div><div className="text-sm text-ink-soft sm:text-[17px]">Required for all administrator accounts accessing financial reports.</div></div>
                 <Toggle on={twoFa} onChange={() => setTwoFa(!twoFa)} label="Enforce 2FA" />
               </div>
             </div>
           </section>
           <div className="flex justify-end">
-            <button disabled={busy} onClick={save} className="rounded-xl bg-brand px-9 py-5 text-lg font-semibold text-white hover:bg-brand-dark disabled:opacity-60">{busy ? "Saving…" : "Save Configuration"}</button>
+            <button disabled={busy} onClick={save} className="w-full rounded-xl bg-brand px-6 py-4 text-base font-semibold text-white hover:bg-brand-dark disabled:opacity-60 sm:w-auto sm:px-9 sm:py-5 sm:text-lg">{busy ? "Saving…" : "Save Configuration"}</button>
           </div>
         </div>
       )}

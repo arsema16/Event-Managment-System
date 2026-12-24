@@ -32,30 +32,31 @@ export default function UserManagement() {
       <PageHeader title="User Management" subtitle="Search, audit, and manage attendee and organizer accounts across MELA."
         actions={<><HeaderLink to="/">Public Site</HeaderLink><StatusPill tone="ok" dot>{(k?.active ?? 0).toLocaleString()} Active</StatusPill></>} />
       <div className="space-y-6">
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3">
           <Kpi label="Total Registered Users" value={(k?.total ?? 0).toLocaleString()} hint={`+${(k?.newThisWeek ?? 0).toLocaleString()} this week`} hintClass="text-ok" />
           <Kpi label="Verified Attendees" value={(k?.verifiedAttendees ?? 0).toLocaleString()} hint={`${k?.verifiedPct ?? 0}% email verified`} />
           <Kpi label="Suspended Accounts" value={k?.suspended ?? 0} valueClass="text-bad" hint="Flagged for policy violations" />
         </div>
         <section className="card overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-4 px-8 py-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6 sm:py-6 md:px-8 md:py-6">
             <SearchBox value={q} onChange={setQ} placeholder="Search by name, email, or phone..." className="w-full max-w-[420px]" />
             <FilterChips<Role> value={role} onChange={setRole} options={[{ id: "", label: "All Roles" }, { id: "attendee", label: "Attendees" }, { id: "organizer", label: "Organizers" }]} />
           </div>
           <LoadState loading={loading} error={error} onRetry={reload} hasData={!!data} />
           {data && (data.users.length === 0 ? <div className="p-6"><Empty>No users match your search.</Empty></div> : (
+            <div className="overflow-x-auto">
             <table className={TBL}>
               <thead className="border-y border-line bg-surface-alt"><tr>
-                <th className="th px-8">User</th><th className="th">Role</th><th className="th">Orders / Spend</th><th className="th">Status</th><th className="th px-8 text-right">Action</th>
+                <th className="th px-4 sm:px-6 md:px-8">User</th><th className="th">Role</th><th className="th">Orders / Spend</th><th className="th">Status</th><th className="th px-4 sm:px-6 md:px-8 text-right">Action</th>
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {data.users.map((u) => (
                   <tr key={u.id}>
-                    <td className="td px-8"><div className="font-medium">{u.name}</div><div className="text-ink-soft">{u.email}{u.phone ? ` · ${u.phone}` : ""}</div></td>
+                    <td className="td px-4 sm:px-6 md:px-8"><div className="font-medium">{u.name}</div><div className="text-ink-soft">{u.email}{u.phone ? ` · ${u.phone}` : ""}</div></td>
                     <td className="td capitalize">{u.role}</td>
                     <td className="td">{u.role === "organizer" ? `${plural(u.events, "event")} · ${formatETB(u.gmv)}` : `${plural(u.orders, "order")} · ${formatETB(u.spend)}`}</td>
                     <td className="td"><Badge tone={toneFor(u.status)}>{u.status === "suspended" ? "Suspended" : "Active"}</Badge></td>
-                    <td className="td px-8"><div className="flex justify-end gap-2">
+                    <td className="td px-4 sm:px-6 md:px-8"><div className="flex justify-end gap-2">
                       {u.role === "organizer" ? <RowBtn onClick={() => nav(`/organizers/${u.id}`)}>Studio</RowBtn> : <RowBtn onClick={() => setViewing(u)}>View</RowBtn>}
                       {u.role !== "admin" && <RowBtn onClick={() => setStatus(u)}>{u.status === "suspended" ? "Reactivate" : "Suspend"}</RowBtn>}
                     </div></td>
@@ -63,6 +64,7 @@ export default function UserManagement() {
                 ))}
               </tbody>
             </table>
+            </div>
           ))}
         </section>
       </div>

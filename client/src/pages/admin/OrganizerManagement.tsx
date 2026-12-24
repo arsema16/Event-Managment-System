@@ -28,13 +28,13 @@ export default function OrganizerManagement() {
       <PageHeader title="Organizer Management" subtitle="Verify business KYC documents, Telebirr merchant IDs, and CBE Birr payout accounts."
         actions={<><HeaderLink to="/organizer">Organizer Studio</HeaderLink><StatusPill tone="warn">{k?.pending ?? 0} Pending KYC</StatusPill></>} />
       <div className="space-y-6">
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3">
           <Kpi label="Verified Organizers" value={(k?.verified ?? 0).toLocaleString()} hint="Payouts enabled" hintClass="text-ok" />
           <Kpi label="Pending KYC Review" value={k?.pending ?? 0} valueClass="text-warn" hint="Awaiting verification" />
           <Kpi label="Total Organizer Payouts" value={compactETB(k?.totalPayouts ?? 0)} hint={`${100 - (k?.feePercent ?? 5)}% net after ${k?.feePercent ?? 5}% fee`} />
         </div>
         <section className="card overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-4 px-8 py-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6 sm:py-6 md:px-8 md:py-6">
             <div>
               <h2 className="font-display text-2xl font-semibold">Organizer Directory &amp; KYC Queue</h2>
               <p className="text-ink-soft">Click Verify KYC to unlock live ticket payouts for pending hosts.</p>
@@ -43,19 +43,20 @@ export default function OrganizerManagement() {
           </div>
           <LoadState loading={loading} error={error} onRetry={reload} hasData={!!data} />
           {data && (data.organizers.length === 0 ? <div className="p-6"><Empty>No organizers found.</Empty></div> : (
+            <div className="overflow-x-auto">
             <table className={TBL}>
               <thead className="border-y border-line bg-surface-alt"><tr>
-                <th className="th px-8">Organizer</th><th className="th">Payout Method</th><th className="th">Events</th><th className="th">GMV (ETB)</th><th className="th">KYC Status</th><th className="th px-8 text-right">Action</th>
+                <th className="th px-4 sm:px-6 md:px-8">Organizer</th><th className="th">Payout Method</th><th className="th">Events</th><th className="th">GMV (ETB)</th><th className="th">KYC Status</th><th className="th px-4 sm:px-6 md:px-8 text-right">Action</th>
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {data.organizers.map((o) => (
                   <tr key={o.id}>
-                    <td className="td px-8"><div className="font-medium">{o.displayName}</div><div className="text-ink-soft">{o.orgTin ? `TIN #${o.orgTin}` : "TIN not provided"}{o.orgCity ? ` · ${o.orgCity}` : ""}</div></td>
+                    <td className="td px-4 sm:px-6 md:px-8"><div className="font-medium">{o.displayName}</div><div className="text-ink-soft">{o.orgTin ? `TIN #${o.orgTin}` : "TIN not provided"}{o.orgCity ? ` · ${o.orgCity}` : ""}</div></td>
                     <td className="td">{o.payoutMethod || "Not set"}</td>
                     <td className="td">{o.events}</td>
                     <td className="td">{formatETB(o.gmv)}</td>
                     <td className="td"><Badge tone={o.kycStatus === "verified" ? "ok" : "warn"}>{o.kycStatus === "verified" ? "Verified" : "Pending KYC"}</Badge></td>
-                    <td className="td px-8"><div className="flex justify-end">
+                    <td className="td px-4 sm:px-6 md:px-8"><div className="flex justify-end">
                       {o.kycStatus === "verified"
                         ? <RowBtn onClick={() => nav(`/organizers/${o.id}`)}>View Studio</RowBtn>
                         : <RowBtn variant="primary" disabled={busy === o.id} onClick={() => verify(o)}>Verify KYC</RowBtn>}
@@ -64,6 +65,7 @@ export default function OrganizerManagement() {
                 ))}
               </tbody>
             </table>
+            </div>
           ))}
         </section>
       </div>

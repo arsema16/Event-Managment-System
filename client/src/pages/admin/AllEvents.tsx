@@ -24,10 +24,10 @@ export default function AllEvents() {
     <div>
       <PageHeader title="All Platform Events" subtitle="Search, inspect, and moderate every published, draft, and completed event."
         actions={<Link to="/admin/approval" className="rounded-xl bg-brand px-6 py-3.5 text-[17px] font-semibold text-white hover:bg-brand-dark">Pending Approvals ({data?.pendingApprovals ?? 0})</Link>} />
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <SearchBox value={q} onChange={setQ} placeholder="Search events or organizers..." className="w-full max-w-[546px] [&_input]:bg-white [&_input]:py-4" />
-        <div className="relative">
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className="field w-[190px] appearance-none bg-white pr-10">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <SearchBox value={q} onChange={setQ} placeholder="Search events or organizers..." className="w-full max-w-full sm:max-w-[546px] [&_input]:bg-white [&_input]:py-4" />
+        <div className="relative w-full sm:w-auto">
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className="field w-full appearance-none bg-white pr-10 sm:w-[190px]">
             <option value="">All Statuses</option><option value="published">Published</option><option value="pending">Pending</option>
             <option value="flagged">Flagged</option><option value="draft">Draft</option><option value="suspended">Suspended</option><option value="changes_requested">Changes Requested</option>
           </select>
@@ -37,6 +37,7 @@ export default function AllEvents() {
       <LoadState loading={loading} error={error} onRetry={reload} hasData={!!data} />
       {data && (data.events.length === 0 ? <Empty>No events match your filters.</Empty> : (
         <section className="card overflow-hidden">
+          <div className="overflow-x-auto">
           <table className={TBL}>
             <thead className="bg-surface-alt"><tr>
               <th className="th">Event</th><th className="th">Organizer</th><th className="th">Category</th><th className="th">Date</th><th className="th">Status</th><th className="th text-right">Actions</th>
@@ -59,6 +60,7 @@ export default function AllEvents() {
               ))}
             </tbody>
           </table>
+          </div>
         </section>
       ))}
       {suspending && <NoteDialog title={`Suspend "${suspending.title}"`} label="Reason (shared with the organizer)" confirm="Suspend Listing" danger required={false}

@@ -34,18 +34,18 @@ export default function ReportsAnalytics() {
       <LoadState loading={loading} error={error} onRetry={reload} hasData={!!data} />
       {data && k && (
         <div className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3">
             <Kpi label="Monthly GMV" value={compactETB(k.gmv)} hint={k.growthPct === null ? "No prior month yet" : `${k.growthPct >= 0 ? "+" : ""}${k.growthPct}% vs last month`} hintClass="text-ok" />
             <Kpi label={`Net Platform Fee (${k.feePercent}%)`} value={compactETB(k.fees)} valueClass="text-[#6C63F0]" hint="Settled in ETB" />
             <Kpi label="QR Gate Verification" value={`${k.qrVerification}%`} valueClass="text-ok" hint={`${Math.round((100 - k.qrVerification) * 10) / 10}% not yet scanned`} />
           </div>
-          <section className="card px-8 py-8">
+          <section className="card px-4 py-6 sm:px-6 sm:py-7 md:px-8 md:py-8">
             <h2 className="font-display text-2xl font-semibold">Revenue by Event Category (ETB)</h2>
             {data.byCategory.length === 0 && <p className="mt-4 text-ink-muted">No settled revenue yet.</p>}
             <div className="mt-4 space-y-4">
               {data.byCategory.map((c, i) => (
                 <div key={c.label}>
-                  <div className="flex justify-between text-[17px]"><span>{c.label}</span><span>{compactETB(c.revenue)} ({c.pct}%)</span></div>
+                  <div className="flex justify-between text-sm sm:text-[17px]"><span>{c.label}</span><span>{compactETB(c.revenue)} ({c.pct}%)</span></div>
                   <div className="mt-1.5 h-2 rounded-full bg-surface-alt"><div className={`h-2 rounded-full ${BAR[i % 3]}`} style={{ width: `${Math.max(c.pct, 1)}%` }} /></div>
                 </div>
               ))}

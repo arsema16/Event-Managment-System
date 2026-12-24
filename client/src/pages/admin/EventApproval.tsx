@@ -41,8 +41,8 @@ export default function EventApproval() {
       {data && (list.length === 0 ? <Empty>Nothing in this queue.</Empty> : (
         <div className="space-y-5">
           {list.map((e) => (
-            <div key={e.id} className="card flex flex-wrap items-center gap-6 p-6">
-              <img src={coverFor(e.id, e.imageUrl)} alt="" className="h-[70px] w-[105px] rounded-xl object-cover" />
+            <div key={e.id} className="card flex flex-wrap items-start gap-4 p-4 sm:items-center sm:gap-6 sm:p-6">
+              <img src={coverFor(e.id, e.imageUrl)} alt="" className="h-16 w-24 shrink-0 rounded-xl object-cover sm:h-[70px] sm:w-[105px]" />
               <div className="min-w-0 flex-1">
                 <Badge tone={toneFor(e.status)}>{statusLabel(e.status)}</Badge>
                 <h3 className="mt-1 font-display text-2xl font-semibold leading-tight">{e.title}</h3>
@@ -57,7 +57,7 @@ export default function EventApproval() {
                   </div>
                 )}
               </div>
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:gap-2.5">
                 {(e.status === "pending" || e.status === "changes_requested") && <>
                   <button className={outline} onClick={() => setPreview(e)}>Preview</button>
                   <button className="rounded-xl bg-brand px-5 py-2.5 text-[15px] font-medium text-white hover:bg-brand-dark" onClick={() => run(`/admin/events/${e.id}/approve`, "Event approved")}>Approve Event</button>

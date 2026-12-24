@@ -39,7 +39,7 @@ export default function Transactions() {
       <PageHeader title="Transactions" subtitle="Chapa settlements (Telebirr, CBE Birr, cards) in Ethiopian Birr (ETB)."
         actions={<><HeaderLink to="/admin/reports">Financial Reports</HeaderLink><StatusPill tone={pay?.chapaConfigured ? "ok" : "warn"} dot>{pay == null ? "Checking gateway…" : pay.chapaConfigured ? "Chapa Connected" : "Chapa Not Configured"}</StatusPill></>} />
       <section className="card overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-4 px-8 py-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6 sm:py-6 md:px-8 md:py-6">
           <div>
             <h2 className="font-display text-2xl font-semibold">Settlement Ledger (ETB)</h2>
             <p className="text-ink-soft">Filter by payment rail or inspect individual receipts.</p>
@@ -48,25 +48,27 @@ export default function Transactions() {
         </div>
         <LoadState loading={loading} error={error} onRetry={reload} hasData={!!data} />
         {data && (data.length === 0 ? <div className="p-6"><Empty>No transactions found.</Empty></div> : (
+          <div className="overflow-x-auto">
           <table className={TBL}>
             <thead className="border-y border-line bg-surface-alt"><tr>
-              <th className="th px-8">Transaction</th><th className="th">Event</th><th className="th">Gateway</th><th className="th">Amount</th><th className="th">Status</th><th className="th px-8 text-right">Action</th>
+              <th className="th px-4 sm:px-6 md:px-8">Transaction</th><th className="th">Event</th><th className="th">Gateway</th><th className="th">Amount</th><th className="th">Status</th><th className="th px-4 sm:px-6 md:px-8 text-right">Action</th>
             </tr></thead>
             <tbody className="divide-y divide-line">
               {data.map((t) => (
                 <tr key={t.id}>
-                  <td className="td px-8 font-mono">{t.reference} · {t.user}</td>
+                  <td className="td px-4 font-mono sm:px-6 md:px-8">{t.reference} · {t.user}</td>
                   <td className={`td ${WRAP}`}>{t.event}</td>
                   <td className="td">{t.gateway}</td>
                   <td className="td">{formatETB(t.amount)}</td>
                   <td className="td"><Badge tone={toneFor(t.status)}>{t.status[0].toUpperCase() + t.status.slice(1)}</Badge></td>
-                  <td className="td px-8"><div className="flex justify-end">
+                  <td className="td px-4 sm:px-6 md:px-8"><div className="flex justify-end">
                     {t.status === "pending" ? <RowBtn onClick={() => verify(t)}>Verify</RowBtn> : <RowBtn onClick={() => downloadReceipt(t)}>Receipt</RowBtn>}
                   </div></td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         ))}
       </section>
       <Toast msg={toast.msg} />
