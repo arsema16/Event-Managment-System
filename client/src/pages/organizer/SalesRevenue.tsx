@@ -40,12 +40,17 @@ export default function SalesRevenue() {
 
   const statement = (kind: "xlsx" | "pdf") => {
     setMenu(false); if (!d) return;
+    if (d.orders.length === 0) { setMsg({ tone: "bad", text: "No orders to export yet." }); return; }
     exportTable(kind, { title: "Sales Statement", subtitle: `Gross ${formatETB(d.gross)} | Fees ${formatETB(d.fees)} (${d.feePercent}%) | Net ${formatETB(d.net)}`, filename: `mela-sales-statement-${Date.now()}`,
       head: ["Order", "Buyer", "Event", "Tier", "Qty", "Method", "Net (ETB)", "Status", "Date"],
       rows: d.orders.map((o) => [o.orderId, o.buyer, o.event, o.ticketType, o.quantity, methodLabel(o.method), o.net, "Settled", new Date(o.createdAt).toLocaleDateString()]) });
   };
   const payout = async () => {
-    if (!d) return; setPaying(true); setMsg(null);
+    if (!d) return;
+    if (!d.payout.method) { setMsg({ tone: "bad", text: "Set a payout method in Settings before requesting a payout." }); return; }
+    if (d.payout.kycStatus !== "verified") { setMsg({ tone: "bad", text: "KYC verification is required before payouts. Contact support to get verified." }); return; }
+    if (d.net <= 0) { setMsg({ tone: "bad", text: "No balance available for payout." }); return; }
+    setPaying(true); setMsg(null);
     try { const { data } = await API.post("/organizer/payout-request", { amount: d.net }); setMsg({ tone: "ok", text: data.message }); }
     catch (e) { setMsg({ tone: "bad", text: apiError(e) }); }
     finally { setPaying(false); }
@@ -64,7 +69,13 @@ export default function SalesRevenue() {
   return (
     <>
       {header}
-      {msg && <Toast tone={msg.tone}>{msg.text}</Toast>}
+      {msg && <Toast tone={msg.tone}>{msg.text}{msg.tone === "bad" && msg.text.includes("payout method") && <Link to="/organizer/settings" className="ml-2 font-semibold underline">Go to Settings</Link>}</Toast>}
+      {!d.payout.method && (
+        <div className="mb-6 flex items-center justify-between rounded-xl border border-warn bg-warn-soft px-5 py-3 text-sm text-warn">
+          <span>Set a payout method in Settings to enable instant payouts.</span>
+          <Link to="/organizer/settings" className="ml-4 font-semibold underline">Set up now</Link>
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-5">
         <Stat label="Gross Ticket Sales" value={formatETB(d.gross)} hint={d.growthPct === null ? `${d.tickets} tickets sold` : `${d.growthPct >= 0 ? "+" : ""}${d.growthPct}% vs last 30 days`} hintTone="ok" />
         <Stat label={`Platform Fees (${d.feePercent}%)`} value={formatETB(d.fees)} hint="Includes Telebirr & Chapa processing" />
