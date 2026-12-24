@@ -24,7 +24,7 @@ export default function BookingHistory() {
   const rows = data?.bookings ?? [];
   return (
     <>
-      <AttendeeHeader title="Booking History" subtitle="Review past purchases, ETB receipts, and payment statuses." organizerView={false} cta={{ to: "/events", label: "Book New Event" }} />
+      <AttendeeHeader title="Booking History" subtitle="Review past purchases, ETB receipts, and payment statuses." cta={{ to: "/events", label: "Book New Event" }} />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="relative w-full max-w-[448px]">
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" />
