@@ -30,6 +30,7 @@ export default function EventDiscovery() {
   const dateTo = sp.get("dateTo") ?? "";
   const [price, setPrice] = useState(maxPrice);
   const [minPriceInput, setMinPriceInput] = useState(minPrice);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const cities = useApi<string[]>("/public/cities");
 
   const set = useCallback((k: string, v: string | null) => {
@@ -68,9 +69,62 @@ export default function EventDiscovery() {
   params.set("sort", sort);
   const { data, loading, error, reload } = useApi<PublicEvent[]>(`/public/events?${params}`);
 
+  const filterPanel = (
+    <aside className="card h-fit rounded-[20px] p-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-display text-lg font-semibold text-ink">Filters</h2>
+        <button onClick={() => { setQ(""); setPrice(MAX); setMinPriceInput(0); setSp({}, { replace: true }); }} className="text-sm font-semibold text-brand">Reset all</button>
+      </div>
+      <div className="mt-6">
+        <div className="mb-2 text-[15px] font-medium text-ink">Location</div>
+        <label className="relative block">
+          <select value={city} onChange={(e) => set("city", e.target.value)} className="field appearance-none rounded-xl pr-10">
+            <option value="">All Cities</option>{(cities.data ?? []).map((c) => <option key={c}>{c}</option>)}
+          </select>
+          <ChevronDown size={15} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink-soft" />
+        </label>
+      </div>
+      <div className="mt-6">
+        <div className="mb-1.5 text-[15px] font-medium text-ink">Date</div>
+        {dates.map((d) => <Radio key={d.id} on={date === d.id} label={d.label} onClick={() => { set("date", d.id); if (d.id !== "custom") { set("dateFrom", null); set("dateTo", null); } }} />)}
+        {date === "custom" && (
+          <div className="mt-3 space-y-2">
+            <div>
+              <label className="text-xs text-ink-soft">From</label>
+              <input type="date" value={dateFrom} onChange={(e) => set("dateFrom", e.target.value || null)} className="field mt-1 w-full rounded-xl text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-ink-soft">To</label>
+              <input type="date" value={dateTo} onChange={(e) => set("dateTo", e.target.value || null)} className="field mt-1 w-full rounded-xl text-sm" />
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="mt-6">
+        <div className="mb-1.5 text-[15px] font-medium text-ink">Category</div>
+        {CATEGORIES.map((c) => <Radio key={c} on={category === c} label={c} onClick={() => set("category", category === c ? null : c)} />)}
+      </div>
+      <div className="mt-7">
+        <div className="flex items-center justify-between"><span className="text-[15px] font-medium text-ink">Price Range</span><span className="font-mono text-sm font-medium text-brand">{minPriceInput.toLocaleString("en-US")} – {price.toLocaleString("en-US")} ETB</span></div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <div>
+            <label className="text-xs text-ink-soft">Min (ETB)</label>
+            <input type="number" min={0} max={price} step={100} value={minPriceInput} onChange={(e) => setMinPriceInput(Number(e.target.value))} onBlur={() => set("minPrice", String(minPriceInput))} className="field mt-1 w-full rounded-xl text-sm" />
+          </div>
+          <div>
+            <label className="text-xs text-ink-soft">Max (ETB)</label>
+            <input type="number" min={minPriceInput} max={MAX} step={100} value={price} onChange={(e) => setPrice(Number(e.target.value))} onBlur={() => set("maxPrice", String(price))} className="field mt-1 w-full rounded-xl text-sm" />
+          </div>
+        </div>
+        <input type="range" min={0} max={MAX} step={100} value={price} onChange={(e) => setPrice(Number(e.target.value))} onMouseUp={() => set("maxPrice", String(price))} onTouchEnd={() => set("maxPrice", String(price))} onKeyUp={() => set("maxPrice", String(price))} className="mt-3 w-full accent-brand" />
+        <div className="flex justify-between text-sm text-ink-muted"><span>Free</span><span>5,000+ ETB</span></div>
+      </div>
+    </aside>
+  );
+
   return (
-    <div className="mx-auto max-w-[1280px] px-8 pb-16 pt-14">
-      <h1 className="font-display text-[44px] font-bold leading-none tracking-tight text-ink">Explore Events</h1>
+    <div className="mx-auto max-w-[1280px] px-4 pb-16 pt-14 sm:px-6 md:px-8">
+      <h1 className="font-display text-[28px] font-bold leading-none tracking-tight text-ink sm:text-[38px] md:text-[44px]">Explore Events</h1>
       <p className="mt-3 text-[16px] text-ink-soft">Discover upcoming concerts, conferences, exhibitions, and culinary gatherings.</p>
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-8">
@@ -78,7 +132,7 @@ export default function EventDiscovery() {
           <Search size={17} className="text-ink-soft" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by event name, venue, or organizer..." className="w-full bg-transparent text-[16px] outline-none placeholder:text-ink-muted" />
         </label>
-        <div className="flex items-center gap-4 text-[15px] text-ink-soft">
+        <div className="flex flex-wrap items-center gap-3 text-[15px] text-ink-soft">
           <span>Showing {data?.length ?? 0} events</span>
           <span>Sort by:</span>
           <label className="relative">
@@ -90,57 +144,17 @@ export default function EventDiscovery() {
         </div>
       </div>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[278px_1fr]">
-        <aside className="card h-fit rounded-[20px] p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-ink">Filters</h2>
-            <button onClick={() => { setQ(""); setPrice(MAX); setMinPriceInput(0); setSp({}, { replace: true }); }} className="text-sm font-semibold text-brand">Reset all</button>
-          </div>
-          <div className="mt-6">
-            <div className="mb-2 text-[15px] font-medium text-ink">Location</div>
-            <label className="relative block">
-              <select value={city} onChange={(e) => set("city", e.target.value)} className="field appearance-none rounded-xl pr-10">
-                <option value="">All Cities</option>{(cities.data ?? []).map((c) => <option key={c}>{c}</option>)}
-              </select>
-              <ChevronDown size={15} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink-soft" />
-            </label>
-          </div>
-          <div className="mt-6">
-            <div className="mb-1.5 text-[15px] font-medium text-ink">Date</div>
-            {dates.map((d) => <Radio key={d.id} on={date === d.id} label={d.label} onClick={() => { set("date", d.id); if (d.id !== "custom") { set("dateFrom", null); set("dateTo", null); } }} />)}
-            {date === "custom" && (
-              <div className="mt-3 space-y-2">
-                <div>
-                  <label className="text-xs text-ink-soft">From</label>
-                  <input type="date" value={dateFrom} onChange={(e) => set("dateFrom", e.target.value || null)} className="field mt-1 w-full rounded-xl text-sm" />
-                </div>
-                <div>
-                  <label className="text-xs text-ink-soft">To</label>
-                  <input type="date" value={dateTo} onChange={(e) => set("dateTo", e.target.value || null)} className="field mt-1 w-full rounded-xl text-sm" />
-                </div>
-              </div>
-            )}
-          </div>
-          <div className="mt-6">
-            <div className="mb-1.5 text-[15px] font-medium text-ink">Category</div>
-            {CATEGORIES.map((c) => <Radio key={c} on={category === c} label={c} onClick={() => set("category", category === c ? null : c)} />)}
-          </div>
-          <div className="mt-7">
-            <div className="flex items-center justify-between"><span className="text-[15px] font-medium text-ink">Price Range</span><span className="font-mono text-sm font-medium text-brand">{minPriceInput.toLocaleString("en-US")} – {price.toLocaleString("en-US")} ETB</span></div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-xs text-ink-soft">Min (ETB)</label>
-                <input type="number" min={0} max={price} step={100} value={minPriceInput} onChange={(e) => setMinPriceInput(Number(e.target.value))} onBlur={() => set("minPrice", String(minPriceInput))} className="field mt-1 w-full rounded-xl text-sm" />
-              </div>
-              <div>
-                <label className="text-xs text-ink-soft">Max (ETB)</label>
-                <input type="number" min={minPriceInput} max={MAX} step={100} value={price} onChange={(e) => setPrice(Number(e.target.value))} onBlur={() => set("maxPrice", String(price))} className="field mt-1 w-full rounded-xl text-sm" />
-              </div>
-            </div>
-            <input type="range" min={0} max={MAX} step={100} value={price} onChange={(e) => setPrice(Number(e.target.value))} onMouseUp={() => set("maxPrice", String(price))} onTouchEnd={() => set("maxPrice", String(price))} onKeyUp={() => set("maxPrice", String(price))} className="mt-3 w-full accent-brand" />
-            <div className="flex justify-between text-sm text-ink-muted"><span>Free</span><span>5,000+ ETB</span></div>
-          </div>
-        </aside>
+      {/* Mobile filter toggle */}
+      <div className="mt-6 lg:hidden">
+        <button onClick={() => setFiltersOpen((v) => !v)} className="rounded-xl border border-line bg-white px-5 py-2.5 text-sm font-semibold text-ink shadow-card">
+          {filtersOpen ? "Hide Filters" : "Show Filters"}
+        </button>
+        {filtersOpen && <div className="mt-4">{filterPanel}</div>}
+      </div>
+
+      <div className="mt-6 grid gap-8 lg:mt-10 lg:grid-cols-[278px_1fr]">
+        {/* Sidebar: visible on lg+ */}
+        <div className="hidden lg:block">{filterPanel}</div>
 
         <div>
           {error ? <ErrorBox msg={error} onRetry={reload} /> : (

@@ -21,30 +21,30 @@ function Hero({ featured, popular }: { featured?: PublicEvent; popular: string[]
   };
   const d = featured ? new Date(featured.date) : null;
   return (
-    <section className="mx-auto grid max-w-[1280px] items-center gap-12 px-8 pb-16 pt-16 lg:grid-cols-[1.45fr_1fr]">
+    <section className="mx-auto grid max-w-[1280px] items-center gap-12 px-4 pb-16 pt-16 sm:px-6 md:px-8 lg:grid-cols-[1.45fr_1fr]">
       <div>
-        <h1 className="font-display text-[56px] font-bold leading-[1.05] tracking-tight text-ink">Find Your Next Unforgettable Experience.</h1>
-        <p className="mt-6 max-w-[600px] text-lg leading-relaxed text-ink-soft">Discover events worth showing up for. From live music and conferences to creative gatherings and unforgettable experiences.</p>
-        <form onSubmit={submit} className="mt-8 flex flex-nowrap items-center gap-2 rounded-2xl border border-line bg-white p-2 shadow-card">
+        <h1 className="font-display text-[28px] font-bold leading-[1.05] tracking-tight text-ink sm:text-[40px] lg:text-[56px]">Find Your Next Unforgettable Experience.</h1>
+        <p className="mt-6 max-w-[600px] text-base leading-relaxed text-ink-soft sm:text-lg">Discover events worth showing up for. From live music and conferences to creative gatherings and unforgettable experiences.</p>
+        <form onSubmit={submit} className="mt-8 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-2 shadow-card">
           <label className="flex min-w-0 flex-1 items-center gap-2 px-3">
             <Search size={15} className="text-ink-muted" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search concerts, events…" className="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-ink-muted" />
           </label>
-          <label className="relative flex items-center gap-2 border-l border-line px-3 text-sm text-ink">
+          <label className="relative flex w-full items-center gap-2 border-t border-line px-3 text-sm text-ink sm:w-auto sm:border-l sm:border-t-0">
             <MapPin size={14} className="text-ink-muted" />
-            <select value={city} onChange={(e) => setCity(e.target.value)} className="appearance-none bg-transparent py-2.5 pr-6 text-[13px] font-medium outline-none">
+            <select value={city} onChange={(e) => setCity(e.target.value)} className="w-full appearance-none bg-transparent py-2.5 pr-6 text-[13px] font-medium outline-none sm:w-auto">
               <option value="">All Locations</option>{(cities.data ?? []).map((c) => <option key={c}>{c}</option>)}
             </select>
             <ChevronDown size={14} className="pointer-events-none absolute right-3 text-ink-muted" />
           </label>
-          <label className="relative flex items-center gap-2 border-l border-line px-3 text-sm text-ink">
+          <label className="relative flex w-full items-center gap-2 border-t border-line px-3 text-sm text-ink sm:w-auto sm:border-l sm:border-t-0">
             <LayoutGrid size={14} className="text-ink-muted" />
-            <select value={cat} onChange={(e) => setCat(e.target.value)} className="appearance-none bg-transparent py-2.5 pr-6 text-[13px] font-medium outline-none">
+            <select value={cat} onChange={(e) => setCat(e.target.value)} className="w-full appearance-none bg-transparent py-2.5 pr-6 text-[13px] font-medium outline-none sm:w-auto">
               <option value="">All Categories</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}
             </select>
             <ChevronDown size={14} className="pointer-events-none absolute right-3 text-ink-muted" />
           </label>
-          <Button type="submit" size="sm" className="px-6"><Search size={14} />Search</Button>
+          <Button type="submit" size="sm" className="w-full px-6 sm:w-auto"><Search size={14} />Search</Button>
         </form>
         {popular.length > 0 && (
           <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
@@ -77,9 +77,9 @@ function Hero({ featured, popular }: { featured?: PublicEvent; popular: string[]
 }
 
 const SectionHead = ({ title, sub, link }: { title: string; sub: string; link?: { to: string; label: string; icon?: "arrow" | "trend" } }) => (
-  <div className="mb-8 flex items-end justify-between gap-4">
+  <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h2 className="font-display text-[32px] font-bold text-ink">{title}</h2>
+      <h2 className="font-display text-[26px] font-bold text-ink sm:text-[32px]">{title}</h2>
       <p className="mt-1.5 text-[15px] text-ink-soft">{sub}</p>
     </div>
     {link && <Link to={link.to} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-brand">{link.label}{link.icon === "trend" ? <ArrowUpRight size={15} /> : <ArrowRight size={15} />}</Link>}
@@ -107,7 +107,7 @@ export default function Landing() {
       <Hero featured={featured.data?.[0]} popular={popular} />
 
       <section className="border-t border-line bg-white py-16">
-        <div className="mx-auto max-w-[1280px] px-8">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-8">
           <SectionHead title="Featured Events" sub="Handpicked upcoming events across Ethiopia." link={{ to: "/events", label: "View All Events" }} />
           {featured.error ? <ErrorBox msg={featured.error} onRetry={featured.reload} /> : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -118,7 +118,7 @@ export default function Landing() {
       </section>
 
       <section className="border-t border-line py-16">
-        <div className="mx-auto max-w-[1280px] px-8">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-8">
           <SectionHead title="Explore by Category" sub="Browse curated gatherings across eight distinct cultural and professional disciplines." />
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {(cats.data ?? CATEGORIES.map((name) => ({ name, description: "", count: 0 }))).map((c) => (
@@ -132,10 +132,10 @@ export default function Landing() {
       </section>
 
       <section className="border-t border-line bg-white py-16">
-        <div className="mx-auto max-w-[1280px] px-8">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-8">
           <SectionHead title="Trending Now" sub="Upcoming events with the most tickets booked." link={{ to: "/events?sort=popularity", label: "Explore Trending", icon: "trend" }} />
           {trending.error ? <ErrorBox msg={trending.error} onRetry={trending.reload} /> : (
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3">
               {trending.loading ? <CardSkeletons n={3} /> : trending.data?.map((e) => (
                 <Link key={e.id} to={`/events/${e.id}`} className="card group rounded-[20px] p-3.5 transition hover:shadow-pop">
                   <div className="aspect-[1.55/1] overflow-hidden rounded-2xl bg-navy"><img src={coverFor(e.id, e.imageUrl, e.category)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /></div>
@@ -144,7 +144,7 @@ export default function Landing() {
                       <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${claimTone(e.label)}`}>{e.label}</span>
                       <span className="font-mono text-xs text-ink-soft">{formatShortDate(e.date)}</span>
                     </div>
-                    <h3 className="mt-3 font-display text-[19px] font-semibold leading-snug text-ink">{e.title}</h3>
+                    <h3 className="mt-3 font-display text-[17px] font-semibold leading-snug text-ink sm:text-[19px]">{e.title}</h3>
                     <p className="mt-1 text-xs text-ink-soft">{e.location} · {new Date(e.date).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
                     <div className="mt-4 flex items-center justify-between text-sm"><span className="font-semibold text-ink">{formatETB(e.price)}</span><span className="font-medium text-brand">Get Tickets</span></div>
                   </div>
@@ -156,9 +156,9 @@ export default function Landing() {
       </section>
 
       <section className="border-t border-line py-16">
-        <div className="mx-auto max-w-[1280px] px-8">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-8">
           <SectionHead title="How It Works" sub="From discovery to venue entry in three effortless steps." />
-          <div className="grid gap-5 md:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3">
             {steps.map((s) => (
               <div key={s.title} className="rounded-[20px] border border-line bg-surface-alt p-6">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-soft text-brand"><s.icon size={18} /></span>
@@ -171,17 +171,17 @@ export default function Landing() {
       </section>
 
       <section className="bg-[#10121b] py-20">
-        <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-8 md:grid-cols-2">
+        <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 sm:px-6 md:px-8 md:grid-cols-2">
           <div>
-            <h2 className="font-display text-[44px] font-bold leading-tight text-white">Bring Your Event to Life.</h2>
-            <p className="mt-4 text-lg text-gray-300">Create, manage and sell tickets for your next event, all in one place.</p>
+            <h2 className="font-display text-[32px] font-bold leading-tight text-white sm:text-[44px]">Bring Your Event to Life.</h2>
+            <p className="mt-4 text-base text-gray-300 sm:text-lg">Create, manage and sell tickets for your next event, all in one place.</p>
             <Link to="/organizer/events/new"><Button className="mt-8">Start Organizing <ArrowRight size={16} /></Button></Link>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-7">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 sm:p-7">
             <div className="flex items-center justify-between text-xs"><span className="text-gray-300">Live Event Performance</span><span className="inline-flex items-center gap-1.5 font-semibold text-indigo-300"><i className="h-1.5 w-1.5 rounded-full bg-indigo-400" />Real-time</span></div>
             <div className="mt-6 grid grid-cols-2 gap-6">
-              <div><div className="text-xs text-gray-400">Tickets Sold</div><div className="mt-1 font-display text-3xl font-bold text-white">{(stats.data?.ticketsSold ?? 0).toLocaleString("en-US")}</div></div>
-              <div><div className="text-xs text-gray-400">Gross Revenue</div><div className="mt-1 font-display text-3xl font-bold text-white">{formatETB(stats.data?.grossRevenue ?? 0)}</div></div>
+              <div><div className="text-xs text-gray-400">Tickets Sold</div><div className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">{(stats.data?.ticketsSold ?? 0).toLocaleString("en-US")}</div></div>
+              <div><div className="text-xs text-gray-400">Gross Revenue</div><div className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">{formatETB(stats.data?.grossRevenue ?? 0)}</div></div>
             </div>
             <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-gray-400">QR door check-in for every ticket<CheckCircle2 size={16} className="text-indigo-400" /></div>
           </div>
@@ -189,10 +189,10 @@ export default function Landing() {
       </section>
 
       <footer className="bg-white">
-        <div className="mx-auto max-w-[1280px] px-8 py-10">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-8 py-10">
           <div className="flex flex-wrap items-center justify-between gap-6">
             <Logo size={32} />
-            <nav className="flex flex-wrap gap-7 text-sm text-ink-soft">
+            <nav className="flex flex-wrap gap-4 text-sm text-ink-soft sm:gap-7">
               <Link to="/about">About</Link><Link to="/contact">Contact</Link><Link to="/help">Help Center</Link><Link to="/terms">Terms and Conditions</Link><Link to="/privacy">Privacy Policy</Link>
             </nav>
             <div className="flex gap-4 text-ink-soft">

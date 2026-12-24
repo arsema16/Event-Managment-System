@@ -29,8 +29,8 @@ export default function HowItWorks() {
     <div>
       <section className="bg-white pb-14 pt-16 text-center">
         <span className="rounded-full bg-brand-soft px-4 py-1.5 font-mono text-xs font-medium uppercase tracking-wider text-[#2b1fa8]">Platform guide</span>
-        <h1 className="mx-auto mt-6 max-w-[860px] px-6 font-display text-[44px] font-bold leading-[1.1] tracking-tight text-ink">From Discovery to Venue Entry in Seconds</h1>
-        <p className="mx-auto mt-5 max-w-[740px] px-6 text-lg leading-relaxed text-ink-soft">Whether you are booking a weekend concert in Ethiopian Birr or managing a 2,000-person summit, MELA keeps every step fast, verified, and transparent.</p>
+        <h1 className="mx-auto mt-6 max-w-[860px] px-4 font-display text-[28px] font-bold leading-[1.1] tracking-tight text-ink sm:px-6 sm:text-[36px] md:text-[44px]">From Discovery to Venue Entry in Seconds</h1>
+        <p className="mx-auto mt-5 max-w-[740px] px-4 text-base leading-relaxed text-ink-soft sm:px-6 sm:text-lg">Whether you are booking a weekend concert in Ethiopian Birr or managing a 2,000-person summit, MELA keeps every step fast, verified, and transparent.</p>
         <div className="mx-auto mt-8 inline-flex rounded-2xl border border-line bg-surface-alt p-1.5">
           {(["attendees", "organizers"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`rounded-xl px-5 py-2.5 text-sm font-semibold ${tab === t ? "bg-brand text-white" : "text-ink-soft"}`}>{t === "attendees" ? "For Attendees" : "For Organizers"}</button>
@@ -39,7 +39,7 @@ export default function HowItWorks() {
       </section>
 
       <section className="border-y border-line bg-surface-alt py-14">
-        <div className="mx-auto grid max-w-[1280px] gap-5 px-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mx-auto grid max-w-[1280px] gap-5 px-4 sm:px-6 md:px-8 sm:grid-cols-2 lg:grid-cols-4">
           {flows[tab].map((s, i) => (
             <div key={s.title} className="rounded-[20px] border border-line bg-white p-6">
               <div className="flex items-start justify-between">
@@ -54,21 +54,21 @@ export default function HowItWorks() {
       </section>
 
       <section className="bg-white py-16">
-        <h2 className="text-center font-display text-[32px] font-bold text-ink">Frequently Asked Questions</h2>
-        <div className="mx-auto mt-10 max-w-[828px] space-y-3 px-6">
+        <h2 className="text-center font-display text-[28px] font-bold text-ink sm:text-[32px]">Frequently Asked Questions</h2>
+        <div className="mx-auto mt-10 max-w-[828px] space-y-3 px-4 sm:px-6">
           {faqs.map((f, i) => (
             <div key={f.q} className="rounded-2xl border border-line bg-surface-alt">
-              <button onClick={() => setOpen(open === i ? null : i)} className="w-full px-8 py-5 text-left font-display text-[17px] font-semibold text-ink">{f.q}</button>
-              {open === i && <p className="-mt-2 px-8 pb-5 text-[15px] leading-relaxed text-ink-soft">{f.a}</p>}
+              <button onClick={() => setOpen(open === i ? null : i)} className="w-full px-5 py-5 text-left font-display text-[15px] font-semibold text-ink sm:px-8 sm:text-[17px]">{f.q}</button>
+              {open === i && <p className="-mt-2 px-5 pb-5 text-[15px] leading-relaxed text-ink-soft sm:px-8">{f.a}</p>}
             </div>
           ))}
         </div>
       </section>
 
       <section className="bg-[#10121b] py-20 text-center">
-        <h2 className="font-display text-[34px] font-bold text-white">Ready to experience MELA?</h2>
-        <p className="mt-3 text-lg text-gray-400">Explore upcoming events or launch your own event page in minutes.</p>
-        <div className="mt-8 flex justify-center gap-3">
+        <h2 className="px-4 font-display text-[28px] font-bold text-white sm:text-[34px]">Ready to experience MELA?</h2>
+        <p className="mt-3 px-4 text-base text-gray-400 sm:text-lg">Explore upcoming events or launch your own event page in minutes.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3 px-4">
           <Link to="/events" className="rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-dark">Explore Events</Link>
           <Link to="/organizer/events/new" className="rounded-xl border border-white/20 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Create an Event</Link>
         </div>

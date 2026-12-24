@@ -14,11 +14,11 @@ export default function Categories() {
   const list = cats.data ?? CATEGORIES.map((name) => ({ name, description: "", count: 0 }));
 
   return (
-    <div className="mx-auto max-w-[1280px] px-8 pb-8 pt-14">
+    <div className="mx-auto max-w-[1280px] px-4 pb-8 pt-14 sm:px-6 md:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-8">
         <div>
           <div className="font-mono text-sm font-medium uppercase tracking-wider text-brand">Browse by interest</div>
-          <h1 className="mt-2 font-display text-[44px] font-bold leading-none tracking-tight text-ink">Event Categories</h1>
+          <h1 className="mt-2 font-display text-[32px] font-bold leading-none tracking-tight text-ink sm:text-[44px]">Event Categories</h1>
           <p className="mt-3 text-[16px] text-ink-soft">Explore live concerts, tech conferences, culinary pop-ups, and cultural gatherings across Ethiopia.</p>
         </div>
         <Link to="/events" className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3 text-[15px] font-semibold text-ink shadow-card">View All Events <ArrowRight size={16} /></Link>
@@ -43,12 +43,12 @@ export default function Categories() {
       <div className="mt-12 border-t border-line pt-10">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-[32px] font-bold text-ink">{sel} Events</h2>
+            <h2 className="font-display text-[26px] font-bold text-ink sm:text-[32px]">{sel} Events</h2>
             <p className="mt-1 text-ink-soft">Click any category card above to preview upcoming experiences.</p>
           </div>
           <Link to={`/events?category=${encodeURIComponent(sel)}`} className="text-[15px] font-semibold text-brand">Explore full directory →</Link>
         </div>
-        <div className="mt-7 grid gap-6 md:grid-cols-3">
+        <div className="mt-7 grid gap-6 sm:grid-cols-2 md:grid-cols-3">
           {events.error ? <div className="col-span-full"><ErrorBox msg={events.error} onRetry={events.reload} /></div>
             : events.loading ? [0, 1, 2].map((i) => <div key={i} className="h-[380px] animate-pulse rounded-[20px] bg-gray-100" />)
             : events.data?.length ? events.data.slice(0, 3).map((e) => <MiniEventCard key={e.id} e={e} />)

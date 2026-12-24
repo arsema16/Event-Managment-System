@@ -46,9 +46,9 @@ export default function EventDetails() {
     return () => { alive = false; };
   }, [tierId, qty]);
 
-  if (loading) return <div className="mx-auto max-w-[1280px] px-8 py-16"><div className="h-[520px] animate-pulse rounded-3xl bg-gray-100" /></div>;
+  if (loading) return <div className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6 md:px-8"><div className="h-[520px] animate-pulse rounded-3xl bg-gray-100" /></div>;
   if (error && /not found/i.test(error)) return <NotFoundState title="Event not found" />;
-  if (error || !ev) return <div className="mx-auto max-w-[1280px] px-8 py-16"><ErrorBox msg={error ?? "Failed to load"} onRetry={reload} /></div>;
+  if (error || !ev) return <div className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6 md:px-8"><ErrorBox msg={error ?? "Failed to load"} onRetry={reload} /></div>;
 
   const paras = ev.description.split(/\n\s*\n/);
   const max = Math.max(1, Math.min(10, tier?.remaining ?? 1));
@@ -68,28 +68,27 @@ export default function EventDetails() {
   };
 
   return (
-    <div className="mx-auto max-w-[1280px] px-8 pb-16 pt-9">
+    <div className="mx-auto max-w-[1280px] px-4 pb-16 pt-9 sm:px-6 md:px-8">
       <nav className="flex items-center gap-2 text-[15px] text-ink-soft">
         <Link to="/events" className="hover:text-ink">Explore Events</Link><ChevronRight size={14} /><span className="text-ink">{ev.title.split(":")[0]}</span>
       </nav>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[852px_1fr]">
-        <div className="lg:col-start-1">
-          <div className="aspect-[1.78/1] overflow-hidden rounded-[28px] bg-navy"><img src={coverFor(ev.id, ev.imageUrl, ev.category)} alt="" className="h-full w-full object-cover" /></div>
-        </div>
+      {/* Cover image */}
+      <div className="mt-8 aspect-[1.78/1] w-full overflow-hidden rounded-[28px] bg-navy">
+        <img src={coverFor(ev.id, ev.imageUrl, ev.category)} alt="" className="h-full w-full object-cover" />
       </div>
 
       <div className="mt-9 grid items-start gap-8 lg:grid-cols-[1fr_487px]">
         <div>
           <span className="inline-block rounded-full border border-line bg-white px-4 py-1.5 text-[13px] font-semibold text-ink">{shortCat(ev.category)}</span>
-          <h1 className="mt-5 font-display text-[44px] font-bold leading-[1.08] tracking-tight text-ink">{ev.title}</h1>
-          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-[17px] text-ink-soft">
+          <h1 className="mt-5 font-display text-[28px] font-bold leading-[1.08] tracking-tight text-ink sm:text-[38px] md:text-[44px]">{ev.title}</h1>
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px] text-ink-soft sm:text-[17px]">
             <span className="inline-flex items-center gap-2"><CalendarDays size={16} className="text-brand" />{range}</span>
             <span className="inline-flex items-center gap-2"><MapPin size={16} className="text-brand" />{ev.location}</span>
           </div>
 
           {org && (
-            <div className="card mt-7 flex items-center gap-4 rounded-[18px] p-4">
+            <div className="card mt-7 flex flex-wrap items-center gap-4 rounded-[18px] p-4">
               <Link to={`/organizers/${org.id}`} className="h-14 w-14 shrink-0 overflow-hidden rounded-full bg-brand-soft">
                 {org.avatarUrl ? <img src={org.avatarUrl} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center font-display font-bold text-brand">{org.orgName[0]}</span>}
               </Link>
@@ -102,13 +101,13 @@ export default function EventDetails() {
             </div>
           )}
 
-          <h2 className="mt-10 font-display text-[25px] font-bold text-ink">About This Event</h2>
+          <h2 className="mt-10 font-display text-[22px] font-bold text-ink sm:text-[25px]">About This Event</h2>
           <div className="mt-4 space-y-4">
-            {paras.map((p, i) => <p key={i} className={i === 0 ? "text-[18px] leading-relaxed text-ink-soft" : "text-base leading-relaxed text-ink-soft"}>{p}</p>)}
+            {paras.map((p, i) => <p key={i} className={i === 0 ? "text-[16px] leading-relaxed text-ink-soft sm:text-[18px]" : "text-base leading-relaxed text-ink-soft"}>{p}</p>)}
           </div>
 
-          <div className="card mt-10 rounded-[20px] p-8">
-            <h3 className="font-display text-[21px] font-semibold text-ink">Event Highlights</h3>
+          <div className="card mt-10 rounded-[20px] p-5 sm:p-8">
+            <h3 className="font-display text-[19px] font-semibold text-ink sm:text-[21px]">Event Highlights</h3>
             <div className="mt-6 grid gap-x-10 gap-y-6 sm:grid-cols-2">
               {ev.highlights.map((h) => { const I = icons[h.icon] ?? Sparkles; return (
                 <div key={h.title} className="flex gap-3"><I size={16} className="mt-1 shrink-0 text-brand" /><div><div className="font-semibold text-ink">{h.title}</div><div className="text-sm text-ink-soft">{h.text}</div></div></div>
@@ -117,9 +116,9 @@ export default function EventDetails() {
           </div>
         </div>
 
-        <aside className="card rounded-[24px] p-7 lg:sticky lg:top-24">
+        <aside className="card rounded-[24px] p-5 sm:p-7 lg:sticky lg:top-24">
           <div className="flex items-center justify-between border-b border-line pb-4">
-            <h2 className="font-display text-[21px] font-semibold text-ink">Select Tickets</h2>
+            <h2 className="font-display text-[19px] font-semibold text-ink sm:text-[21px]">Select Tickets</h2>
             {ev.label && <span className="rounded-full bg-ok-soft px-3 py-1 text-xs font-semibold text-ok">{ev.label}</span>}
           </div>
           <div className="mt-5 space-y-3">

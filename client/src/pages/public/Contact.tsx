@@ -32,16 +32,16 @@ export default function Contact() {
   ];
   const Req = () => <span className="text-bad"> *</span>;
   return (
-    <div className="mx-auto max-w-[1152px] px-8 pb-16 pt-14">
+    <div className="mx-auto max-w-[1152px] px-4 pb-16 pt-14 sm:px-6 md:px-8">
       <div className="font-mono text-sm font-medium uppercase tracking-wider text-brand">Support &amp; Partnerships</div>
-      <h1 className="mt-2 font-display text-[44px] font-bold leading-none tracking-tight text-ink">Contact MELA</h1>
+      <h1 className="mt-2 font-display text-[32px] font-bold leading-none tracking-tight text-ink sm:text-[44px]">Contact MELA</h1>
       <p className="mt-3 text-[15px] text-ink-soft">Need help with a ticket, ETB payout, or organizer onboarding? Send us a message and we will reply by email.</p>
       <div className="mt-8 border-t border-line pt-8" />
 
       <div className="grid items-start gap-7 lg:grid-cols-[1fr_434px]">
-        <form onSubmit={submit} className="card rounded-[28px] p-8">
+        <form onSubmit={submit} className="card rounded-[28px] p-5 sm:p-8">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-[24px] font-semibold text-ink">Send a Message</h2>
+            <h2 className="font-display text-[22px] font-semibold text-ink sm:text-[24px]">Send a Message</h2>
           </div>
           {state && (
             <div role="status" className={`mt-4 flex items-start gap-2 rounded-xl p-3.5 text-sm ${state.kind === "ok" ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad"}`}>
@@ -59,11 +59,11 @@ export default function Contact() {
           <Button type="submit" disabled={busy} className="mt-6 !px-6 !py-2.5">{busy ? "Sending…" : "Send Message"}</Button>
         </form>
 
-        <aside className="card rounded-[28px] p-8">
-          <h2 className="font-display text-[22px] font-semibold text-ink">Support Channels</h2>
+        <aside className="card rounded-[28px] p-5 sm:p-8">
+          <h2 className="font-display text-[20px] font-semibold text-ink sm:text-[22px]">Support Channels</h2>
           <div className="mt-6 space-y-6">
             {channels.map((c) => (
-              <div key={c.t} className="flex gap-3"><c.icon size={17} className="mt-0.5 text-brand" /><div><div className="text-[14px] font-medium text-ink">{c.t}</div><div className="text-[13px] text-ink-soft">{c.d}</div></div></div>
+              <div key={c.t} className="flex gap-3"><c.icon size={17} className="mt-0.5 shrink-0 text-brand" /><div><div className="text-[14px] font-medium text-ink">{c.t}</div><div className="text-[13px] text-ink-soft">{c.d}</div></div></div>
             ))}
           </div>
         </aside>
