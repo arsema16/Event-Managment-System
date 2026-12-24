@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Ticket, CalendarDays, Heart, Users, Receipt, UserRound, Bell, LogOut } from "lucide-react";
+import { Home, LayoutDashboard, Ticket, CalendarDays, Heart, Users, Receipt, UserRound, Bell, LogOut } from "lucide-react";
 import DashboardLayout, { type NavItem } from "./DashboardLayout";
 import { useAuth } from "../lib/authContext";
 import { Logo } from "../components/ui";
@@ -9,6 +9,7 @@ import API from "../lib/api";
 
 // Order taken from the Figma attendee screens (Booking History frame shows the complete list).
 const allItems: NavItem[] = [
+  { to: "/", label: "Home", icon: Home, end: true },
   { to: "/attendee", label: "Overview", icon: LayoutDashboard, end: true },
   { to: "/attendee/tickets", label: "My Tickets", icon: Ticket },
   { to: "/attendee/history", label: "Booking History", icon: Receipt },

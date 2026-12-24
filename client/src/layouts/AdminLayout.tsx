@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../lib/api";
 import { useAuth } from "../lib/authContext";
-import { BarChart3, Bell, CalendarCheck, LineChart, Banknote, ShieldCheck, Settings, Store, Users, LogOut } from "lucide-react";
+import { BarChart3, Bell, CalendarCheck, LineChart, Banknote, ShieldCheck, Settings, Store, Users, LogOut, Home } from "lucide-react";
 import DashboardLayout, { type NavItem } from "./DashboardLayout";
 
 const items: NavItem[] = [
+  { to: "/", label: "Home", icon: Home, end: true },
   { to: "/admin", label: "Platform Overview", icon: LineChart, end: true },
   { to: "/admin/users", label: "User Management", icon: Users },
   { to: "/admin/organizers", label: "Organizer Management", icon: Store },
