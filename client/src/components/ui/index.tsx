@@ -33,9 +33,9 @@ export function Badge({ tone = "neutral", children, className = "" }: { tone?: T
 export function Stat({ label, value, hint, hintTone }: { label: string; value: ReactNode; hint?: ReactNode; hintTone?: "ok" | "warn" | "muted" }) {
   const c = hintTone === "ok" ? "text-ok" : hintTone === "warn" ? "text-warn" : "text-ink-muted";
   return (
-    <div className="card p-6">
+    <div className="card p-4 sm:p-6">
       <div className="text-sm text-ink-soft">{label}</div>
-      <div className="mt-2 font-display text-3xl font-bold text-ink">{value}</div>
+      <div className="mt-2 font-display text-2xl sm:text-3xl font-bold text-ink">{value}</div>
       {hint && <div className={`mt-1 text-sm ${c}`}>{hint}</div>}
     </div>
   );
@@ -43,12 +43,12 @@ export function Stat({ label, value, hint, hintTone }: { label: string; value: R
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-8 flex items-start justify-between gap-4 border-b border-line pb-6">
+    <div className="mb-8 flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <h1 className="font-display text-4xl font-bold text-ink">{title}</h1>
+        <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-bold text-ink">{title}</h1>
         {subtitle && <p className="mt-2 text-ink-soft">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
     </div>
   );
 }

@@ -10,9 +10,9 @@ export function AttendeeHeader({ title, subtitle, cta }: { title: string; subtit
   return (
     <PageHeader title={title} subtitle={subtitle} actions={<>
       {user?.role === "organizer" && (
-        <Link to="/organizer"><Button variant="ghost" className="!py-3"><Megaphone size={18} />Organizer View</Button></Link>
+        <Link to="/organizer"><Button variant="ghost" className="!py-3 w-full sm:w-auto"><Megaphone size={18} />Organizer View</Button></Link>
       )}
-      <Link to={cta?.to ?? "/events"}><Button><Compass size={18} />{cta?.label ?? "Explore Events"}</Button></Link>
+      <Link to={cta?.to ?? "/events"} className="w-full sm:w-auto"><Button className="w-full sm:w-auto"><Compass size={18} />{cta?.label ?? "Explore Events"}</Button></Link>
     </>} />
   );
 }

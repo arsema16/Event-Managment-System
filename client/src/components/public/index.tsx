@@ -73,11 +73,11 @@ export function EventCard({ e, variant = "landing" }: { e: PublicEvent; variant?
         <span className="absolute left-3.5 top-3.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink">{variant === "discovery" ? shortCat(e.category) : shortCat(e.category)}</span>
         {variant === "landing" && <HeartButton eventId={e.id} className="absolute right-3.5 top-3.5" />}
       </div>
-      <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
+      <div className="flex flex-1 flex-col px-4 pb-4 pt-3 sm:px-5 sm:pb-5 sm:pt-4">
         <div className="font-mono text-[13px] font-medium text-brand">{formatEventDate(e.date)}</div>
-        <h3 className="mt-2 font-display text-lg font-semibold leading-snug text-ink">{e.title}</h3>
+        <h3 className="mt-2 font-display text-base sm:text-lg font-semibold leading-snug text-ink">{e.title}</h3>
         <p className="mt-1.5 line-clamp-2 text-sm text-ink-soft">{e.location}</p>
-        <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3.5 text-sm" style={{ marginTop: "auto" }}>
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 border-t border-line pt-3.5 text-sm" style={{ marginTop: "auto" }}>
           <span className="text-ink-soft">{variant === "landing" ? `By ${org}` : org}</span>
           <span className="whitespace-nowrap text-right font-semibold text-ink">{variant === "landing" ? <>From {formatETB(e.price)}</> : formatETB(e.price)}</span>
         </div>
@@ -115,7 +115,7 @@ export function ErrorBox({ msg, onRetry }: { msg: string; onRetry?: () => void }
 }
 
 export function CardSkeletons({ n = 4 }: { n?: number }) {
-  return <>{Array.from({ length: n }).map((_, i) => <div key={i} className="card h-[340px] animate-pulse bg-gray-100" />)}</>;
+  return <>{Array.from({ length: n }).map((_, i) => <div key={i} className="card h-[280px] sm:h-[320px] md:h-[340px] animate-pulse bg-gray-100" />)}</>;
 }
 
 /** Centered auth card (Login / Register / Verify / Recover). */
