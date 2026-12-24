@@ -1,15 +1,17 @@
-// E-mail provider (Gmail or generic SMTP through nodemailer) and the MELA e-mail templates.
-// Env: EMAIL_USER + EMAIL_PASS (Gmail app password) or SMTP_HOST/PORT/SECURE/USER/PASS, optional EMAIL_FROM.
+// E-mail provider (Resend, Gmail or generic SMTP through nodemailer) and the MELA e-mail templates.
+// Env: RESEND_API_KEY (preferred) or EMAIL_USER + EMAIL_PASS (Gmail) or SMTP_HOST/PORT/SECURE/USER/PASS, optional EMAIL_FROM.
 import nodemailer from "nodemailer";
+import { Resend } from "resend";
 import { ticketQrPng } from "../../shared/qr";
 
-export type EmailProvider = "smtp" | "gmail" | "none";
+export type EmailProvider = "resend" | "smtp" | "gmail" | "none";
 export type EmailResult = { ok: boolean; provider: EmailProvider; id?: string; error?: string };
 export type EmailAttachment = { filename: string; content: Buffer; cid?: string; contentType?: string };
 
 export const appUrl = () => (process.env.APP_URL || process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/+$/, "");
 
 export function getEmailProvider(): EmailProvider {
+  if (process.env.RESEND_API_KEY) return "resend";
   if (process.env.SMTP_HOST) return "smtp";
   if (process.env.EMAIL_USER && process.env.EMAIL_PASS) return "gmail";
   return "none";
@@ -48,6 +50,29 @@ export async function verifyEmailConfig(): Promise<EmailResult> {
 /** Send one e-mail. Never throws; returns a typed result. */
 export async function sendEmail(to: string, subject: string, html: string, attachments?: EmailAttachment[]): Promise<EmailResult> {
   const provider = getEmailProvider();
+
+  // Resend
+  if (provider === "resend") {
+    try {
+      const resend = new Resend(process.env.RESEND_API_KEY);
+      const from = process.env.EMAIL_FROM || "MELA <onboarding@resend.dev>";
+      const payload: any = { from, to, subject, html };
+      if (attachments?.length) {
+        payload.attachments = attachments.map((a) => ({ filename: a.filename, content: a.content, content_type: a.contentType }));
+      }
+      const { data, error } = await resend.emails.send(payload);
+      if (error) {
+        console.error(`[EMAIL] Resend failed: "${subject}" - ${error.message}`);
+        return { ok: false, provider, error: error.message };
+      }
+      console.log(`[EMAIL] sent via resend: "${subject}"`);
+      return { ok: true, provider, id: data?.id };
+    } catch (e: any) {
+      const error = e?.message || String(e);
+      console.error(`[EMAIL] Resend error: "${subject}" - ${error}`);
+      return { ok: false, provider, error };
+    }
+  }
   const t = getTransporter();
   if (!t) {
     console.warn(`[EMAIL] not configured - skipped "${subject}"`);
