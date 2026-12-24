@@ -4,12 +4,10 @@ import { Compass, Megaphone } from "lucide-react";
 import { Button, PageHeader } from "../ui";
 
 /** Top-right action buttons shown on the attendee screens. */
-export function AttendeeHeader({ title, subtitle, organizerView = true, cta }: { title: string; subtitle: string; organizerView?: boolean; cta?: { to: string; label: string } }) {
+export function AttendeeHeader({ title, subtitle, cta }: { title: string; subtitle: string; cta?: { to: string; label: string } }) {
   return (
     <PageHeader title={title} subtitle={subtitle} actions={<>
-      {organizerView && (
-        <Link to="/organizer"><Button variant="ghost" className="rounded-xl2 !py-3"><Megaphone size={18} />Organizer View</Button></Link>
-      )}
+      <Link to="/organizer/events/new"><Button variant="ghost" className="!py-3"><Megaphone size={18} />Organizer View</Button></Link>
       <Link to={cta?.to ?? "/events"}><Button><Compass size={18} />{cta?.label ?? "Explore Events"}</Button></Link>
     </>} />
   );
