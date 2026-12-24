@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import API from "../lib/api";
-import { BarChart3, Bell, CalendarCheck, LineChart, Banknote, ShieldCheck, Settings, Store, Users } from "lucide-react";
+import { useAuth } from "../lib/authContext";
+import { BarChart3, Bell, CalendarCheck, LineChart, Banknote, ShieldCheck, Settings, Store, Users, LogOut } from "lucide-react";
 import DashboardLayout, { type NavItem } from "./DashboardLayout";
 
 const items: NavItem[] = [
@@ -30,8 +32,19 @@ function useApiStatus() {
 
 export default function AdminLayout() {
   const status = useApiStatus();
+  const { user, logout } = useAuth();
+  const nav = useNavigate();
+
+  const handleLogout = () => { logout(); nav("/login"); };
+
   return (
     <DashboardLayout theme="dark" suffix="Admin" items={items} footer={
-      <div className="px-2 text-sm"><div className="font-medium text-white">Platform Operations</div><div className="text-gray-400">{status === "online" ? "API online" : status === "offline" ? "API unreachable" : "Checking API…"}</div></div>} />
+      <div className="space-y-3 px-2">
+        <div className="text-sm"><div className="font-medium text-white">{user?.name || "Admin"}</div><div className="truncate text-xs text-gray-400">{user?.email}</div></div>
+        <div className="text-sm"><div className="font-medium text-white">Platform Operations</div><div className="text-gray-400">{status === "online" ? "API online" : status === "offline" ? "API unreachable" : "Checking API…"}</div></div>
+        <button onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-gray-400 transition hover:bg-white/10 hover:text-white">
+          <LogOut size={16} /> Sign out
+        </button>
+      </div>} />
   );
 }
