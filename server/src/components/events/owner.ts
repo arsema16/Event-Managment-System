@@ -143,7 +143,7 @@ export const updateTier = owner(async (req, res) => {
   if (err) return res.status(400).json({ error: err });
   const updated = await prisma.ticketTier.update({
     where: { id: tier.id },
-    data: { name: String(merged.name).trim(), description: merged.description ?? tier.description, price: toNumber(merged.price), capacity: Math.floor(toNumber(merged.capacity)) },
+    data: { name: String(merged.name).trim(), description: merged.description ?? tier.description, price: toNumber(merged.price), capacity: Math.floor(toNumber(merged.capacity)), ...(typeof req.body?.active === "boolean" ? { active: req.body.active } : {}) },
   });
   await syncEventAggregates(tier.eventId);
   res.json(updated);
