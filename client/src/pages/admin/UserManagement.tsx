@@ -17,6 +17,8 @@ export default function UserManagement() {
   const [q, setQ] = useState("");
   const [dq, setDq] = useState("");
   const [viewing, setViewing] = useState<U | null>(null);
+  const [deleting, setDeleting] = useState<U | null>(null);
+  const [deletebusy, setDeleteBusy] = useState(false);
   useEffect(() => { const t = setTimeout(() => setDq(q), 300); return () => clearTimeout(t); }, [q]);
   const { data, loading, error, reload } = useApi<Data>("/admin/users", { role, q: dq });
   const nav = useNavigate();
@@ -25,6 +27,13 @@ export default function UserManagement() {
     const status = u.status === "suspended" ? "active" : "suspended";
     try { await API.patch(`/admin/users/${u.id}`, { status }); toast.show(status === "active" ? "Account reactivated" : "Account suspended"); void reload(); }
     catch (e) { toast.show(apiError(e, "Something went wrong")); }
+  };
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    setDeleteBusy(true);
+    try { await API.delete(`/admin/users/${deleting.id}`); toast.show(`${deleting.name}'s account deleted`); setDeleting(null); void reload(); }
+    catch (e) { toast.show(apiError(e, "Could not delete account")); }
+    finally { setDeleteBusy(false); }
   };
   const k = data?.kpis;
   return (
@@ -59,6 +68,7 @@ export default function UserManagement() {
                     <td className="td px-4 sm:px-6 md:px-8"><div className="flex justify-end gap-2">
                       {u.role === "organizer" ? <RowBtn onClick={() => nav(`/organizers/${u.id}`)}>Studio</RowBtn> : <RowBtn onClick={() => setViewing(u)}>View</RowBtn>}
                       {u.role !== "admin" && <RowBtn onClick={() => setStatus(u)}>{u.status === "suspended" ? "Reactivate" : "Suspend"}</RowBtn>}
+                      {u.role !== "admin" && <RowBtn onClick={() => setDeleting(u)} className="!text-bad hover:!bg-bad-soft">Delete</RowBtn>}
                     </div></td>
                   </tr>
                 ))}
@@ -80,6 +90,18 @@ export default function UserManagement() {
               <div className="flex justify-between"><dt className="text-ink-soft">Lifetime spend</dt><dd>{formatETB(viewing.spend)}</dd></div>
             </dl>
             <div className="mt-5 flex justify-end"><RowBtn onClick={() => setViewing(null)}>Close</RowBtn></div>
+          </div>
+        </div>
+      )}
+      {deleting && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setDeleting(null)}>
+          <div className="card w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-display text-xl font-bold text-ink">Delete Account</h3>
+            <p className="mt-3 text-[15px] text-ink-soft">Are you sure you want to permanently delete <span className="font-semibold text-ink">{deleting.name}</span>'s account? This cannot be undone. A notification email will be sent to <span className="font-semibold">{deleting.email}</span>.</p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button onClick={() => setDeleting(null)} className="rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-alt">Cancel</button>
+              <button onClick={confirmDelete} disabled={deletebusy} className="rounded-xl bg-bad px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60">{deletebusy ? "Deleting…" : "Delete Account"}</button>
+            </div>
           </div>
         </div>
       )}

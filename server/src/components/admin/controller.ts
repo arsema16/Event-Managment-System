@@ -6,6 +6,7 @@ import { hostName } from "../events";
 import { kycVerifiedTemplate, notifyUser, sendEmail, messageTemplate } from "../notifications";
 import { organizerTotals } from "../reports";
 import { spendByUser } from "../ticketing";
+import { prisma } from "../../shared/prisma";
 
 const num = (v: unknown) => toNumber(v);
 
@@ -95,6 +96,22 @@ export const updateUser = async (req: Request, res: Response) => {
     }
     res.json(updated);
   } catch (e) { fail(res, e, "Failed to update user"); }
+};
+
+export const deleteUser = async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    if (currentUser(req)?.userId === id) return res.status(400).json({ error: "You cannot delete your own account" });
+    const target = await getUserById(id);
+    if (!target) return res.status(404).json({ error: "User not found" });
+    if (target.role === "admin") return res.status(400).json({ error: "Admin accounts cannot be deleted here" });
+    // send deletion email before deleting the account
+    sendEmail(target.email, "Your MELA account has been deleted",
+      messageTemplate("Your account has been deleted", target.name,
+        "Your MELA account has been permanently deleted by an administrator. All your data has been removed from our platform. If you believe this was a mistake, please contact support.")).catch(() => {});
+    await prisma.user.delete({ where: { id } });
+    res.json({ deleted: true, message: `Account for ${target.name} deleted.` });
+  } catch (e) { fail(res, e, "Failed to delete user"); }
 };
 
 export const listOrganizers = async (req: Request, res: Response) => {

@@ -8,6 +8,7 @@ const adminOnly = [authMiddleware, adminMiddleware];
 
 router.get("/admin/users", ...adminOnly, c.listUsers);
 router.patch("/admin/users/:id", ...adminOnly, c.updateUser);
+router.delete("/admin/users/:id", ...adminOnly, c.deleteUser);
 router.get("/admin/organizers", ...adminOnly, c.listOrganizers);
 router.post("/admin/organizers/:id/verify-kyc", ...adminOnly, c.verifyKyc);
 router.get("/admin/settings", ...adminOnly, c.getAdminSettings);
