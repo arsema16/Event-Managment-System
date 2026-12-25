@@ -68,7 +68,7 @@ export default function UserManagement() {
                     <td className="td px-4 sm:px-6 md:px-8"><div className="flex justify-end gap-2">
                       {u.role === "organizer" ? <RowBtn onClick={() => nav(`/organizers/${u.id}`)}>Studio</RowBtn> : <RowBtn onClick={() => setViewing(u)}>View</RowBtn>}
                       {u.role !== "admin" && <RowBtn onClick={() => setStatus(u)}>{u.status === "suspended" ? "Reactivate" : "Suspend"}</RowBtn>}
-                      {u.role !== "admin" && <RowBtn onClick={() => setDeleting(u)} className="!text-bad hover:!bg-bad-soft">Delete</RowBtn>}
+                      {u.role !== "admin" && <RowBtn variant="danger" onClick={() => setDeleting(u)}>Delete</RowBtn>}
                     </div></td>
                   </tr>
                 ))}
