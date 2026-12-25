@@ -3,7 +3,7 @@ import { ATTENDEE_ROLES, currentUser, fail, percentOf, toNumber, trimmed } from 
 import { getSettings, setSetting } from "../../shared/settings";
 import { countUsers, findUsers, getUserById, updateUserById } from "../auth";
 import { hostName } from "../events";
-import { kycVerifiedTemplate, notifyUser } from "../notifications";
+import { kycVerifiedTemplate, notifyUser, sendEmail, messageTemplate } from "../notifications";
 import { organizerTotals } from "../reports";
 import { spendByUser } from "../ticketing";
 
@@ -81,6 +81,18 @@ export const updateUser = async (req: Request, res: Response) => {
       if (data.role) return res.status(400).json({ error: "Admin roles cannot be changed here" });
     }
     const updated = await updateUserById(id, data, { id: true, name: true, email: true, role: true, status: true });
+    // notify the user when their account is suspended or reactivated
+    if (data.status === "suspended") {
+      sendEmail(target.email, "Your MELA account has been suspended",
+        messageTemplate("Your account has been suspended", target.name,
+          "Your MELA account has been suspended by an administrator. You will not be able to log in until the suspension is lifted. If you believe this is a mistake, please contact support.")).catch(() => {});
+      notifyUser(target.id, { title: "Account suspended", message: "Your account has been suspended by an administrator. Contact support if you believe this is a mistake.", type: "system" }).catch(() => {});
+    } else if (data.status === "active" && target.status === "suspended") {
+      sendEmail(target.email, "Your MELA account has been reactivated",
+        messageTemplate("Your account has been reactivated", target.name,
+          "Good news — your MELA account has been reactivated. You can now log in and use the platform as normal.")).catch(() => {});
+      notifyUser(target.id, { title: "Account reactivated", message: "Your account has been reactivated. You can now log in normally.", type: "system" }).catch(() => {});
+    }
     res.json(updated);
   } catch (e) { fail(res, e, "Failed to update user"); }
 };
